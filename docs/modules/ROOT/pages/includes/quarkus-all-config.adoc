@@ -101,7 +101,7 @@ Environment variable: `+++QUARKUS_AI_TELEMETRY_LANGFUSE_DEVSERVICES_LANGFUSE_IMA
 endif::add-copy-button-to-env-var[]
 --
 |string
-|`+++4.90.0+++`
+|`+++4.92.0+++`
 
 a|icon:lock[title=Fixed at build time] [[quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-devservices-langfuse-image-name]] [.property-path]##link:#quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-devservices-langfuse-image-name[`+++quarkus.ai-telemetry.langfuse.devservices.langfuse.image-name+++`]##
 ifdef::add-copy-button-to-config-props[]
