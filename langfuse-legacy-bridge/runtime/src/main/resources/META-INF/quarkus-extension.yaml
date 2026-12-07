@@ -1,0 +1,14 @@
+name: Quarkus Langfuse Bridge (deprecated & moved to Quarkus AI Telemetry)
+artifact: ${project.groupId}:${project.artifactId}:${project.version}
+description: This extension moved to io.quarkiverse.aitelemetry:quarkus-ai-telemetry-langfuse. Run quarkus update to migrate.
+metadata:
+  keywords:
+    - langfuse
+  guide: https://docs.quarkiverse.io/quarkus-ai-telemetry/dev/langfuse/migrating-from-quarkus-langfuse.html
+  categories:
+    - "ai"
+  status: "deprecated"
+  # Hidden from code.quarkus.io; `quarkus update` still sees it, which is the point of the bridge
+  unlisted: true
+  scm:
+    url: "https://github.com/quarkiverse/quarkus-ai-telemetry"

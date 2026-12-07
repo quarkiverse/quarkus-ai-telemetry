@@ -16,6 +16,8 @@
 	<modules>
 		<module>bom</module>
 		<module>providers</module>
+		<!-- Old quarkus-langfuse coordinates for `quarkus update` (#209); depends on providers, kept in the reactor for every release until retired -->
+		<module>langfuse-legacy-bridge</module>
 		<!-- After bom and providers: the recipe tests resolve both at the project version from the local repository -->
 		<module>migration</module>
 	</modules>
