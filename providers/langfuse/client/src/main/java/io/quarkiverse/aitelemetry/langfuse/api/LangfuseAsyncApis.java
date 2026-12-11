@@ -16,6 +16,7 @@ import io.quarkiverse.aitelemetry.langfuse.api.metrics.async.MetricsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.models.async.ModelsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.observations.async.ObservationsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.opentelemetry.async.OpentelemetryApi;
+import io.quarkiverse.aitelemetry.langfuse.api.organizationModels.async.OrganizationModelsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.organizations.async.OrganizationsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.projects.async.ProjectsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.promptVersion.async.PromptVersionApi;
@@ -25,8 +26,10 @@ import io.quarkiverse.aitelemetry.langfuse.api.scoreConfigs.async.ScoreConfigsAp
 import io.quarkiverse.aitelemetry.langfuse.api.scores.async.ScoresApi;
 import io.quarkiverse.aitelemetry.langfuse.api.skills.async.SkillsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.trace.async.TraceApi;
+import io.quarkiverse.aitelemetry.langfuse.api.unstableBillableUnits.async.UnstableBillableUnitsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.unstableDashboardWidgets.async.UnstableDashboardWidgetsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.unstableDashboards.async.UnstableDashboardsApi;
+import io.quarkiverse.aitelemetry.langfuse.api.unstableTopics.async.UnstableTopicsApi;
 
 public interface LangfuseAsyncApis extends
         AnnotationQueuesApi,
@@ -45,6 +48,7 @@ public interface LangfuseAsyncApis extends
         ModelsApi,
         ObservationsApi,
         OpentelemetryApi,
+        OrganizationModelsApi,
         OrganizationsApi,
         ProjectsApi,
         PromptVersionApi,
@@ -54,6 +58,8 @@ public interface LangfuseAsyncApis extends
         ScoresApi,
         SkillsApi,
         TraceApi,
+        UnstableBillableUnitsApi,
         UnstableDashboardWidgetsApi,
-        UnstableDashboardsApi {
+        UnstableDashboardsApi,
+        UnstableTopicsApi {
 }

@@ -22,6 +22,7 @@ import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusMetricsAsyncApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusModelsAsyncApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusObservationsAsyncApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusOpentelemetryAsyncApi;
+import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusOrganizationModelsAsyncApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusOrganizationsAsyncApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusProjectsAsyncApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusPromptVersionAsyncApi;
@@ -31,8 +32,10 @@ import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusScoreConfigsAsync
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusScoresAsyncApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusSkillsAsyncApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusTraceAsyncApi;
+import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusUnstableBillableUnitsAsyncApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusUnstableDashboardWidgetsAsyncApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusUnstableDashboardsAsyncApi;
+import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusUnstableTopicsAsyncApi;
 import io.quarkiverse.aitelemetry.langfuse.config.LangfuseConfig;
 import io.quarkus.rest.client.reactive.ClientBasicAuth;
 
@@ -57,6 +60,7 @@ public interface QuarkusLangfuseAsyncClient extends LangfuseAsyncApis,
         QuarkusModelsAsyncApi,
         QuarkusObservationsAsyncApi,
         QuarkusOpentelemetryAsyncApi,
+        QuarkusOrganizationModelsAsyncApi,
         QuarkusOrganizationsAsyncApi,
         QuarkusProjectsAsyncApi,
         QuarkusPromptVersionAsyncApi,
@@ -66,7 +70,9 @@ public interface QuarkusLangfuseAsyncClient extends LangfuseAsyncApis,
         QuarkusScoresAsyncApi,
         QuarkusSkillsAsyncApi,
         QuarkusTraceAsyncApi,
+        QuarkusUnstableBillableUnitsAsyncApi,
         QuarkusUnstableDashboardWidgetsAsyncApi,
-        QuarkusUnstableDashboardsAsyncApi {
+        QuarkusUnstableDashboardsAsyncApi,
+        QuarkusUnstableTopicsAsyncApi {
 
 }

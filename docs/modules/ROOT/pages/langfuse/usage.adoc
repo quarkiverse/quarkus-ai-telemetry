@@ -110,6 +110,9 @@ The `LangfuseApi` bean provides access to the full https://langfuse.com/docs[Lan
 | `projects()`
 | Manage projects and API keys
 
+| `organizationModels()`
+| Manage organization model definitions (requires an organization-scoped API key and the `admin-api` entitlement)
+
 | `organizations()`
 | Manage organization memberships
 
@@ -137,11 +140,17 @@ The `LangfuseApi` bean provides access to the full https://langfuse.com/docs[Lan
 | `feedback()`
 | Submit feedback about Langfuse features
 
+| `unstableBillableUnits()`
+| Query billable units by project and time bucket (unstable, requires an organization-scoped API key and the `admin-api` entitlement)
+
 | `unstableDashboardWidgets()`
 | Create, get, list, update, and delete dashboard widgets (unstable)
 
 | `unstableDashboards()`
 | Create, list, update, and delete dashboards with placements (unstable)
+
+| `unstableTopics()`
+| Read topics, facets, rules, assignments, and summaries (unstable)
 
 | `skills()`
 | Manage skills, their versions, labels and file contents

@@ -20,6 +20,7 @@ import io.quarkiverse.aitelemetry.langfuse.api.metrics.MetricsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.models.ModelsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.observations.ObservationsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.opentelemetry.OpentelemetryApi;
+import io.quarkiverse.aitelemetry.langfuse.api.organizationModels.OrganizationModelsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.organizations.OrganizationsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.projects.ProjectsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.promptVersion.PromptVersionApi;
@@ -31,8 +32,10 @@ import io.quarkiverse.aitelemetry.langfuse.api.skills.SkillsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.spi.LangfuseApiBuilderFactory;
 import io.quarkiverse.aitelemetry.langfuse.api.spi.ServiceLoaderHelper;
 import io.quarkiverse.aitelemetry.langfuse.api.trace.TraceApi;
+import io.quarkiverse.aitelemetry.langfuse.api.unstableBillableUnits.UnstableBillableUnitsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.unstableDashboardWidgets.UnstableDashboardWidgetsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.unstableDashboards.UnstableDashboardsApi;
+import io.quarkiverse.aitelemetry.langfuse.api.unstableTopics.UnstableTopicsApi;
 
 /**
  * Langfuse API interface. Entry point for all Langfuse operations.
@@ -157,6 +160,12 @@ public interface LangfuseApi {
     /** @return the async OpenTelemetry API */
     io.quarkiverse.aitelemetry.langfuse.api.opentelemetry.async.OpentelemetryApi asyncOpentelemetry();
 
+    /** @return the Organization Models API */
+    OrganizationModelsApi organizationModels();
+
+    /** @return the async Organization Models API */
+    io.quarkiverse.aitelemetry.langfuse.api.organizationModels.async.OrganizationModelsApi asyncOrganizationModels();
+
     /** @return the Organizations API */
     OrganizationsApi organizations();
 
@@ -211,6 +220,12 @@ public interface LangfuseApi {
     /** @return the async Trace API */
     io.quarkiverse.aitelemetry.langfuse.api.trace.async.TraceApi asyncTrace();
 
+    /** @return the Unstable Billable Units API */
+    UnstableBillableUnitsApi unstableBillableUnits();
+
+    /** @return the async Unstable Billable Units API */
+    io.quarkiverse.aitelemetry.langfuse.api.unstableBillableUnits.async.UnstableBillableUnitsApi asyncUnstableBillableUnits();
+
     /** @return the Unstable Dashboard Widgets API */
     UnstableDashboardWidgetsApi unstableDashboardWidgets();
 
@@ -222,6 +237,12 @@ public interface LangfuseApi {
 
     /** @return the async Unstable Dashboards API */
     io.quarkiverse.aitelemetry.langfuse.api.unstableDashboards.async.UnstableDashboardsApi asyncUnstableDashboards();
+
+    /** @return the Unstable Topics API */
+    UnstableTopicsApi unstableTopics();
+
+    /** @return the async Unstable Topics API */
+    io.quarkiverse.aitelemetry.langfuse.api.unstableTopics.async.UnstableTopicsApi asyncUnstableTopics();
 
     /**
      * Creates a builder for constructing a {@link LangfuseApi} instance.

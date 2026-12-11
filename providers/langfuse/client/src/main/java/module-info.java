@@ -42,6 +42,8 @@ open module io.quarkiverse.aitelemetry.langfuse.api {
     exports io.quarkiverse.aitelemetry.langfuse.api.observations.async;
     exports io.quarkiverse.aitelemetry.langfuse.api.opentelemetry;
     exports io.quarkiverse.aitelemetry.langfuse.api.opentelemetry.async;
+    exports io.quarkiverse.aitelemetry.langfuse.api.organizationModels;
+    exports io.quarkiverse.aitelemetry.langfuse.api.organizationModels.async;
     exports io.quarkiverse.aitelemetry.langfuse.api.organizations;
     exports io.quarkiverse.aitelemetry.langfuse.api.organizations.async;
     exports io.quarkiverse.aitelemetry.langfuse.api.projects;
@@ -60,10 +62,14 @@ open module io.quarkiverse.aitelemetry.langfuse.api {
     exports io.quarkiverse.aitelemetry.langfuse.api.skills.async;
     exports io.quarkiverse.aitelemetry.langfuse.api.trace;
     exports io.quarkiverse.aitelemetry.langfuse.api.trace.async;
+    exports io.quarkiverse.aitelemetry.langfuse.api.unstableBillableUnits;
+    exports io.quarkiverse.aitelemetry.langfuse.api.unstableBillableUnits.async;
     exports io.quarkiverse.aitelemetry.langfuse.api.unstableDashboardWidgets;
     exports io.quarkiverse.aitelemetry.langfuse.api.unstableDashboardWidgets.async;
     exports io.quarkiverse.aitelemetry.langfuse.api.unstableDashboards;
     exports io.quarkiverse.aitelemetry.langfuse.api.unstableDashboards.async;
+    exports io.quarkiverse.aitelemetry.langfuse.api.unstableTopics;
+    exports io.quarkiverse.aitelemetry.langfuse.api.unstableTopics.async;
 
     uses io.quarkiverse.aitelemetry.langfuse.api.spi.LangfuseApiBuilderFactory;
 }

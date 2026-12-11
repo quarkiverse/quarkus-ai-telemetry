@@ -19,6 +19,7 @@ import io.quarkiverse.aitelemetry.langfuse.api.metrics.MetricsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.models.ModelsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.observations.ObservationsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.opentelemetry.OpentelemetryApi;
+import io.quarkiverse.aitelemetry.langfuse.api.organizationModels.OrganizationModelsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.organizations.OrganizationsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.projects.ProjectsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.promptVersion.PromptVersionApi;
@@ -28,8 +29,10 @@ import io.quarkiverse.aitelemetry.langfuse.api.scoreConfigs.ScoreConfigsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.scores.ScoresApi;
 import io.quarkiverse.aitelemetry.langfuse.api.skills.SkillsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.trace.TraceApi;
+import io.quarkiverse.aitelemetry.langfuse.api.unstableBillableUnits.UnstableBillableUnitsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.unstableDashboardWidgets.UnstableDashboardWidgetsApi;
 import io.quarkiverse.aitelemetry.langfuse.api.unstableDashboards.UnstableDashboardsApi;
+import io.quarkiverse.aitelemetry.langfuse.api.unstableTopics.UnstableTopicsApi;
 import io.quarkiverse.aitelemetry.langfuse.client.QuarkusLangfuseAsyncClient;
 import io.quarkiverse.aitelemetry.langfuse.client.QuarkusLangfuseClient;
 import io.quarkiverse.aitelemetry.langfuse.config.LangfuseConfig;
@@ -210,6 +213,16 @@ public class QuarkusLangfuseApi implements LangfuseApi {
     }
 
     @Override
+    public OrganizationModelsApi organizationModels() {
+        return this.client;
+    }
+
+    @Override
+    public io.quarkiverse.aitelemetry.langfuse.api.organizationModels.async.OrganizationModelsApi asyncOrganizationModels() {
+        return this.asyncClient;
+    }
+
+    @Override
     public OrganizationsApi organizations() {
         return this.client;
     }
@@ -300,6 +313,16 @@ public class QuarkusLangfuseApi implements LangfuseApi {
     }
 
     @Override
+    public UnstableBillableUnitsApi unstableBillableUnits() {
+        return this.client;
+    }
+
+    @Override
+    public io.quarkiverse.aitelemetry.langfuse.api.unstableBillableUnits.async.UnstableBillableUnitsApi asyncUnstableBillableUnits() {
+        return this.asyncClient;
+    }
+
+    @Override
     public UnstableDashboardWidgetsApi unstableDashboardWidgets() {
         return this.client;
     }
@@ -316,6 +339,16 @@ public class QuarkusLangfuseApi implements LangfuseApi {
 
     @Override
     public io.quarkiverse.aitelemetry.langfuse.api.unstableDashboards.async.UnstableDashboardsApi asyncUnstableDashboards() {
+        return this.asyncClient;
+    }
+
+    @Override
+    public UnstableTopicsApi unstableTopics() {
+        return this.client;
+    }
+
+    @Override
+    public io.quarkiverse.aitelemetry.langfuse.api.unstableTopics.async.UnstableTopicsApi asyncUnstableTopics() {
         return this.asyncClient;
     }
 

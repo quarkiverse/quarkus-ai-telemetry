@@ -22,6 +22,7 @@ import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusMetricsApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusModelsApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusObservationsApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusOpentelemetryApi;
+import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusOrganizationModelsApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusOrganizationsApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusProjectsApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusPromptVersionApi;
@@ -31,8 +32,10 @@ import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusScoreConfigsApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusScoresApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusSkillsApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusTraceApi;
+import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusUnstableBillableUnitsApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusUnstableDashboardWidgetsApi;
 import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusUnstableDashboardsApi;
+import io.quarkiverse.aitelemetry.langfuse.client.jaxrs.QuarkusUnstableTopicsApi;
 import io.quarkiverse.aitelemetry.langfuse.config.LangfuseConfig;
 import io.quarkus.rest.client.reactive.ClientBasicAuth;
 
@@ -57,6 +60,7 @@ public interface QuarkusLangfuseClient extends LangfuseApis,
         QuarkusModelsApi,
         QuarkusObservationsApi,
         QuarkusOpentelemetryApi,
+        QuarkusOrganizationModelsApi,
         QuarkusOrganizationsApi,
         QuarkusProjectsApi,
         QuarkusPromptVersionApi,
@@ -66,7 +70,9 @@ public interface QuarkusLangfuseClient extends LangfuseApis,
         QuarkusScoresApi,
         QuarkusSkillsApi,
         QuarkusTraceApi,
+        QuarkusUnstableBillableUnitsApi,
         QuarkusUnstableDashboardWidgetsApi,
-        QuarkusUnstableDashboardsApi {
+        QuarkusUnstableDashboardsApi,
+        QuarkusUnstableTopicsApi {
 
 }
