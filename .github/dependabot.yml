@@ -20,11 +20,12 @@ updates:
     ignore:
       - dependency-name: io.quarkus:*
         versions: ["[4.1.0,)"]
-      # Keep the compiler aligned with the version used by rewrite-kotlin.
+      # Stay on the Kotlin compiler line used by rewrite-kotlin.
       - dependency-name: org.jetbrains.kotlin:kotlin-compiler-embeddable
-      # Newer releases require the authenticated Code Genome Project repository.
-      # Upgrade manually when compatible artifacts are available on Maven Central.
+        versions: ["[2.4.0,)"]
+      # The 3.38.0 BOM imports rewrite-bom 8.91.0, which is unavailable on Maven Central.
       - dependency-name: org.openrewrite.recipe:rewrite-recipe-bom
+        versions: ["[3.38.0,)"]
     cooldown:
       default-days: 3
 
