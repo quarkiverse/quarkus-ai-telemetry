@@ -7,8 +7,8 @@ package io.quarkiverse.aitelemetry.langfuse.testcontainers.config;
  * <pre>{@code
  * var config = LangfuseContainerConfig.builder()
  *         .langfuse()
- *         .initProjectPublicKey("my-pk")
- *         .initProjectSecretKey("my-sk")
+ *         .initProjectPublicKey("pk-lf-example")
+ *         .initProjectSecretKey("sk-lf-example")
  *         .and()
  *         .postgres()
  *         .image("postgres:16")

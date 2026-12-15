@@ -13,6 +13,8 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 import io.quarkiverse.aitelemetry.langfuse.api.LangfuseApi;
 import io.quarkiverse.aitelemetry.langfuse.api.model.HealthResponse;
+import io.quarkiverse.aitelemetry.langfuse.api.model.Project;
+import io.quarkiverse.aitelemetry.langfuse.config.LangfuseConfig;
 import io.quarkus.test.QuarkusExtensionTest;
 
 class LangfuseDevServiceWorksTests {
@@ -24,6 +26,17 @@ class LangfuseDevServiceWorksTests {
 
     @Inject
     LangfuseApi langfuseApi;
+
+    @Inject
+    LangfuseConfig config;
+
+    @Test
+    void exposesProjectKeysWithTheRequiredPrefixes() {
+        assertThat(config.publicKey())
+                .startsWith("pk-lf-");
+        assertThat(config.secretKey())
+                .startsWith("sk-lf-");
+    }
 
     @Test
     void health() {
@@ -42,5 +55,13 @@ class LangfuseDevServiceWorksTests {
                 .isEqualTo("OK");
     }
 
-    // @TODO This is where we need to add some tests for other operations...
+    @Test
+    void authenticatesWithTheInitialProjectKeys() {
+        var projects = langfuseApi.projects()
+                .projectsGet();
+
+        assertThat(projects.getData())
+                .extracting(Project::getId)
+                .containsExactly("quarkus-dev-project");
+    }
 }

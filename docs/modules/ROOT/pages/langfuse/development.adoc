@@ -39,6 +39,8 @@ The DevServices stack includes:
 
 The extension automatically configures the `quarkus.ai-telemetry.langfuse.base-url`, `quarkus.ai-telemetry.langfuse.public-key`, and `quarkus.ai-telemetry.langfuse.secret-key` properties to point to the DevServices instance.
 
+DevServices initializes the project with `pk-lf-quarkus` and `sk-lf-quarkus`. If you override `quarkus.ai-telemetry.langfuse.devservices.langfuse.public-key` or `quarkus.ai-telemetry.langfuse.devservices.langfuse.secret-key`, keep the `pk-lf-` and `sk-lf-` prefixes, respectively. Langfuse 4.96.0 and later check these prefixes at startup.
+
 === Langfuse Server Version
 
 The Langfuse server and worker images are pinned to the Langfuse release whose OpenAPI specification the client is generated from, so the DevServices server always serves the API the extension was built against. The extension moves both images to newer Langfuse releases only after its build, including the integration tests, passes against them.
@@ -83,7 +85,7 @@ From the Langfuse dashboard you can:
 The default credentials for logging into the DevServices Langfuse UI are:
 
 * **Email:** `quarkus@quarkus.io`
-* **secret-key:** `quarkuslangfuse`
+* **Password:** `quarkuslangfuse`
 
 == Debugging and Logging
 

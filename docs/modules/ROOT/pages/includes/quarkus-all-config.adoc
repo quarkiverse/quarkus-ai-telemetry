@@ -155,9 +155,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-The publicKey used for authentication with the Langfuse API.
-
-This maps to the Langfuse project public key used to initialize the dev instance.
+The public API key for the initial project. Langfuse 4.96.0 and later require the `pk-lf-` prefix.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -168,7 +166,7 @@ Environment variable: `+++QUARKUS_AI_TELEMETRY_LANGFUSE_DEVSERVICES_LANGFUSE_PUB
 endif::add-copy-button-to-env-var[]
 --
 |string
-|`+++quarkus+++`
+|`+++pk-lf-quarkus+++`
 
 a|icon:lock[title=Fixed at build time] [[quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-devservices-langfuse-secret-key]] [.property-path]##link:#quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-devservices-langfuse-secret-key[`+++quarkus.ai-telemetry.langfuse.devservices.langfuse.secret-key+++`]##
 ifdef::add-copy-button-to-config-props[]
@@ -178,9 +176,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-The secretKey used for authentication with the Langfuse API.
-
-This maps to the Langfuse project secret key used to initialize the dev instance.
+The secret API key for the initial project. Langfuse 4.96.0 and later require the `sk-lf-` prefix.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -191,7 +187,7 @@ Environment variable: `+++QUARKUS_AI_TELEMETRY_LANGFUSE_DEVSERVICES_LANGFUSE_SEC
 endif::add-copy-button-to-env-var[]
 --
 |string
-|`+++quarkuslangfuse+++`
+|`+++sk-lf-quarkus+++`
 
 a|icon:lock[title=Fixed at build time] [[quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-devservices-langfuse-startup-timeout]] [.property-path]##link:#quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-devservices-langfuse-startup-timeout[`+++quarkus.ai-telemetry.langfuse.devservices.langfuse.startup-timeout+++`]##
 ifdef::add-copy-button-to-config-props[]
@@ -348,7 +344,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-The user secretKey to initialize in the Langfuse instance.
+The password for the initial Langfuse UI user.
 
 
 ifdef::add-copy-button-to-env-var[]

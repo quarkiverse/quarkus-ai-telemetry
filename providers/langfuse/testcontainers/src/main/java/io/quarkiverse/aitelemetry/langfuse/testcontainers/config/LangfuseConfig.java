@@ -241,7 +241,8 @@ public interface LangfuseConfig {
         }
 
         /**
-         * @param initProjectPublicKey the public key (default: {@code "pk-lf-dev"})
+         * @param initProjectPublicKey the public key starting with {@code pk-lf-}
+         *        (default: {@code "pk-lf-dev"})
          * @return this builder
          */
         public Builder initProjectPublicKey(String initProjectPublicKey) {
@@ -250,7 +251,8 @@ public interface LangfuseConfig {
         }
 
         /**
-         * @param initProjectSecretKey the secret key (default: {@code "sk-lf-dev"})
+         * @param initProjectSecretKey the secret key starting with {@code sk-lf-}
+         *        (default: {@code "sk-lf-dev"})
          * @return this builder
          */
         public Builder initProjectSecretKey(String initProjectSecretKey) {

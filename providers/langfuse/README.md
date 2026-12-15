@@ -308,8 +308,8 @@ DevServices can be customized under `quarkus.ai-telemetry.langfuse.devservices`:
 | `quarkus.ai-telemetry.langfuse.devservices.langfuse.image-version` | `String` | _(Langfuse release the client is generated from)_ | Langfuse release shared by the server and worker images |
 | `quarkus.ai-telemetry.langfuse.devservices.langfuse.image-name` | `String` | _(official image at `image-version`)_ | Langfuse server container image |
 | `quarkus.ai-telemetry.langfuse.devservices.langfuse.port` | `int` | `8080` | Langfuse server port |
-| `quarkus.ai-telemetry.langfuse.devservices.langfuse.username` | `String` | `quarkus` | Project public key |
-| `quarkus.ai-telemetry.langfuse.devservices.langfuse.password` | `String` | `quarkuslangfuse` | Project secret key |
+| `quarkus.ai-telemetry.langfuse.devservices.langfuse.public-key` | `String` | `pk-lf-quarkus` | Project public key. Langfuse 4.96.0 and later require the `pk-lf-` prefix. |
+| `quarkus.ai-telemetry.langfuse.devservices.langfuse.secret-key` | `String` | `sk-lf-quarkus` | Project secret key. Langfuse 4.96.0 and later require the `sk-lf-` prefix. |
 | `quarkus.ai-telemetry.langfuse.devservices.langfuse.startup-timeout` | `Duration` | `PT3M` | Container startup timeout |
 
 The Langfuse server also has properties to configure the initial organization, project, and user. See the [full configuration reference](https://docs.quarkiverse.io/quarkus-ai-telemetry/dev/langfuse/all-config.html) for details.

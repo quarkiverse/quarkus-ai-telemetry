@@ -38,21 +38,15 @@ public interface LangfuseServerDevServicesConfig {
     int port();
 
     /**
-     * The publicKey used for authentication with the Langfuse API.
-     * <p>
-     * This maps to the Langfuse project public key used to initialize the dev instance.
-     * </p>
+     * The public API key for the initial project. Langfuse 4.96.0 and later require the {@code pk-lf-} prefix.
      */
-    @WithDefault("quarkus")
+    @WithDefault("pk-lf-quarkus")
     String publicKey();
 
     /**
-     * The secretKey used for authentication with the Langfuse API.
-     * <p>
-     * This maps to the Langfuse project secret key used to initialize the dev instance.
-     * </p>
+     * The secret API key for the initial project. Langfuse 4.96.0 and later require the {@code sk-lf-} prefix.
      */
-    @WithDefault("quarkuslangfuse")
+    @WithDefault("sk-lf-quarkus")
     String secretKey();
 
     /**
@@ -98,7 +92,7 @@ public interface LangfuseServerDevServicesConfig {
     String initUserName();
 
     /**
-     * The user secretKey to initialize in the Langfuse instance.
+     * The password for the initial Langfuse UI user.
      */
     @WithDefault("quarkuslangfuse")
     String initUserPassword();
