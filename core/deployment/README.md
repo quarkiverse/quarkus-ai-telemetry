@@ -6,10 +6,14 @@ Provider deployment modules depend on `quarkus-ai-telemetry-core-deployment` to 
 detection of optional integrations. The corresponding provider runtime modules depend on
 [core runtime](../runtime/README.md).
 
+`AiTelemetryBuildTimeConfig` defines defaults for Dev Services startup, container sharing and trace export.
+Providers that adopt the application-wide LangChain4j preference check it before supplying capture defaults.
+These settings leave detection unchanged. See [Adding a Provider](../../docs/modules/ROOT/pages/adding-a-provider.adoc)
+for examples of inheriting defaults and checking the application-wide preference.
+
 Inject each conditional build item as `Optional<T>` in the provider's `@BuildStep` method.
 The step can still run when the optional is empty. Check for the item before registering behavior
-that requires the integration. See [Adding a Provider](../../docs/modules/ROOT/pages/adding-a-provider.adoc)
-for a build step that consumes both items.
+that requires the integration.
 
 ## OpenTelemetry
 

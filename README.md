@@ -22,7 +22,7 @@ Quarkus extensions for AI observability, tracing and evaluation. Each observabil
 - **Quarkus LangChain4j integration** - When Quarkus LangChain4j is available, each provider decides which tracing defaults to supply.
 - **DevServices** - In dev and test mode, a provider can start a local instance of its platform and configure itself to use it.
 - **Dev UI** - A provider can contribute a Dev UI card linking to its platform's dashboard.
-- **Configuration prefix** - All provider configuration lives under `quarkus.ai-telemetry.<provider>.*`.
+- **Configuration** - Providers can inherit [shared defaults](https://docs.quarkiverse.io/quarkus-ai-telemetry/dev/all-config.html) under `quarkus.ai-telemetry.*` and override them under `quarkus.ai-telemetry.<provider>.*`. Langfuse still uses its [own settings](providers/langfuse/README.md) and ignores the shared defaults.
 
 ## Installation
 
@@ -54,8 +54,8 @@ The [shared extension](core/README.md) detects optional integrations at build ti
 
 ```text
 core/
-├── runtime                # Extension metadata
-└── deployment             # OpenTelemetry and Quarkus LangChain4j detection
+├── runtime                # Extension metadata and runtime span filter default
+└── deployment             # Build-time defaults and optional integration detection
 providers/<provider>/
 ├── runtime                # Provider code and configuration
 └── deployment             # Provider build steps

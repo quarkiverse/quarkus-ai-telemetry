@@ -44,7 +44,7 @@ Use groupId `io.quarkiverse.aitelemetry` and version `${project.version}` for bo
 * `runtime/pom.xml` depends on `quarkus-ai-telemetry-core`. Its extension descriptor tells Quarkus to load core's deployment module at build time.
 * `deployment/pom.xml` depends on `quarkus-ai-telemetry-core-deployment` so the processor can consume the build items.
 
-Applications get core transitively when they install the provider. Core has no settings.
+Applications get core transitively when they install the provider. Core detects integrations independently of configuration preferences.
 Keep OpenTelemetry and Quarkus LangChain4j optional if your provider needs their APIs directly.
 
 === Build Items
@@ -92,6 +92,90 @@ private static boolean isLangfuseTracingEnabled(LangfuseBuildTimeConfig config,
 Without Quarkus LangChain4j, Langfuse can still export spans.
 With the marker present and tracing enabled for Langfuse, the provider supplies overridable defaults for capturing prompts, completions, tool arguments and tool results.
 See xref:langfuse/opentelemetry.adoc[Langfuse OpenTelemetry integration] for the settings.
+
+== Inherit Shared Defaults
+
+Core declares two `@ConfigMapping` roots with the prefix `quarkus.ai-telemetry`.
+Use a https://quarkus.io/guides/config-reference/#property-expressions[property expression] in `@WithDefault` to inherit each applicable setting in the same phase.
+An explicit provider value overrides the expression. Otherwise the expression reads the shared value, falling back to the built-in default in core.
+See xref:all-config.adoc[All Configuration Options] for the defaults.
+
+The examples below adapt the mappings from core's test provider for use in a Quarkus extension.
+Langfuse still uses its own settings, including in the build step above.
+
+=== Build Time
+
+In the deployment module, reference the Dev Services and tracing defaults from `io.quarkiverse.aitelemetry.core.deployment.config.AiTelemetryBuildTimeConfig`.
+
+[source,java]
+----
+@ConfigRoot(phase = ConfigPhase.BUILD_TIME)
+@ConfigMapping(prefix = "quarkus.ai-telemetry.example")
+public interface ExampleBuildTimeConfig {
+    DevServices devservices();
+
+    OpenTelemetry otel();
+
+    @ConfigGroup
+    interface DevServices {
+        @WithDefault("${quarkus.ai-telemetry.devservices.enabled}")
+        boolean enabled();
+
+        @WithDefault("${quarkus.ai-telemetry.devservices.shared}")
+        boolean shared();
+    }
+
+    @ConfigGroup
+    interface OpenTelemetry {
+        @WithDefault("${quarkus.ai-telemetry.otel.enabled}")
+        boolean enabled();
+    }
+}
+----
+
+* Gate the Dev Services processor with `@BuildSteps(onlyIfNot = IsProduction.class, onlyIf = DevServicesConfig.Enabled.class)`.
+Check the provider's `devservices().enabled()` before startup and use `devservices().shared()` for container lookup in dev mode.
+An enabled provider cannot override `quarkus.devservices.enabled=false`.
+* Register trace export only when the provider's `otel().enabled()` is true and the `OpenTelemetryAvailableBuildItem` is present with tracing enabled.
+The core default `${quarkus.otel.enabled:true}` can evaluate to true even without the extension, so always check the build item.
+
+=== Runtime
+
+In the runtime module, inherit the filter from `io.quarkiverse.aitelemetry.core.config.AiTelemetryConfig`.
+Use `io.quarkiverse.aitelemetry.core.config.SpanFilterType` for the provider setting.
+
+[source,java]
+----
+@ConfigRoot(phase = ConfigPhase.RUN_TIME)
+@ConfigMapping(prefix = "quarkus.ai-telemetry.example")
+public interface ExampleConfig {
+    OpenTelemetry otel();
+
+    @ConfigGroup
+    interface OpenTelemetry {
+        @WithDefault("${quarkus.ai-telemetry.otel.span-filter}")
+        SpanFilterType spanFilter();
+    }
+}
+----
+
+Honor `quarkus.otel.sdk.disabled` at runtime. When exporting, use `otel().spanFilter()` to select AI spans and their ancestors (`AI_ONLY`) or all spans (`ALL`).
+See the xref:index.adoc#shared-defaults[example application properties] for both phases.
+
+=== Application-Wide LangChain4j Capture Defaults
+
+At build time, inject `AiTelemetryBuildTimeConfig` directly into the step that registers capture defaults.
+The preference applies to the whole application, so omit a provider-specific override.
+Alongside the tracing and LangChain4j checks in the Langfuse example, require `coreConfig.langchain4j().tracing().defaultsEnabled()` before registering the runtime configuration builder.
+
+[source,properties]
+----
+quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled=false
+----
+
+With this opt-out, skip supplying defaults for prompts, completions, tool arguments and tool results.
+Leave trace export and explicit Quarkus LangChain4j capture settings alone.
+When the preference is enabled (the default), supply defaults at a lower priority than application settings.
 
 == Integration Tests
 

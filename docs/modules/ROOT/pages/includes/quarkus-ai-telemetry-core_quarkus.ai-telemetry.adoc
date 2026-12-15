@@ -1,0 +1,116 @@
+[.configuration-legend]
+icon:lock[title=Fixed at build time] Configuration property fixed at build time - All other configuration properties are overridable at runtime
+[.configuration-reference.searchable, cols="80,.^10,.^10"]
+|===
+
+h|[.header-title]##Configuration property##
+h|Type
+h|Default
+
+a|icon:lock[title=Fixed at build time] [[quarkus-ai-telemetry-core_quarkus-ai-telemetry-devservices-enabled]] [.property-path]##link:#quarkus-ai-telemetry-core_quarkus-ai-telemetry-devservices-enabled[`+++quarkus.ai-telemetry.devservices.enabled+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.ai-telemetry.devservices.enabled+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Whether providers should start Dev Services by default in dev and test modes. Setting `quarkus.devservices.enabled=false` prevents startup even if a provider opts in.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AI_TELEMETRY_DEVSERVICES_ENABLED+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AI_TELEMETRY_DEVSERVICES_ENABLED+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++true+++`
+
+a|icon:lock[title=Fixed at build time] [[quarkus-ai-telemetry-core_quarkus-ai-telemetry-devservices-shared]] [.property-path]##link:#quarkus-ai-telemetry-core_quarkus-ai-telemetry-devservices-shared[`+++quarkus.ai-telemetry.devservices.shared+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.ai-telemetry.devservices.shared+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Whether providers should look for a matching Dev Services container to share in dev mode before starting a new one.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AI_TELEMETRY_DEVSERVICES_SHARED+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AI_TELEMETRY_DEVSERVICES_SHARED+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++true+++`
+
+a|icon:lock[title=Fixed at build time] [[quarkus-ai-telemetry-core_quarkus-ai-telemetry-otel-enabled]] [.property-path]##link:#quarkus-ai-telemetry-core_quarkus-ai-telemetry-otel-enabled[`+++quarkus.ai-telemetry.otel.enabled+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.ai-telemetry.otel.enabled+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Whether providers should enable trace export by default. Inherits `quarkus.otel.enabled` and falls back to `true` when that property is absent. Providers still require the OpenTelemetry extension. Setting either `quarkus.otel.enabled` or `quarkus.otel.traces.enabled` to `false` prevents tracing.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AI_TELEMETRY_OTEL_ENABLED+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AI_TELEMETRY_OTEL_ENABLED+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++${quarkus.otel.enabled:true}+++`
+
+a|icon:lock[title=Fixed at build time] [[quarkus-ai-telemetry-core_quarkus-ai-telemetry-langchain4j-tracing-defaults-enabled]] [.property-path]##link:#quarkus-ai-telemetry-core_quarkus-ai-telemetry-langchain4j-tracing-defaults-enabled[`+++quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Whether AI Telemetry should supply defaults for capturing prompts, completions, tool arguments and tool results when Quarkus LangChain4j is present and tracing is enabled. Explicit Quarkus LangChain4j capture settings take precedence.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AI_TELEMETRY_LANGCHAIN4J_TRACING_DEFAULTS_ENABLED+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AI_TELEMETRY_LANGCHAIN4J_TRACING_DEFAULTS_ENABLED+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++true+++`
+
+a| [[quarkus-ai-telemetry-core_quarkus-ai-telemetry-otel-span-filter]] [.property-path]##link:#quarkus-ai-telemetry-core_quarkus-ai-telemetry-otel-span-filter[`+++quarkus.ai-telemetry.otel.span-filter+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.ai-telemetry.otel.span-filter+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Which spans providers should export by default. `AI_ONLY` includes spans that represent AI operations and their ancestors. `ALL` includes every span.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AI_TELEMETRY_OTEL_SPAN_FILTER+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AI_TELEMETRY_OTEL_SPAN_FILTER+++`
+endif::add-copy-button-to-env-var[]
+--
+a|`ai-only`, `all`
+|`+++ai-only+++`
+
+|===
+

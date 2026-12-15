@@ -2,6 +2,14 @@
 
 include::./includes/attributes.adoc[]
 
-Every configuration property of every provider in Quarkus AI Telemetry. Each provider's documentation also has a reference that lists only its own properties.
+The *Core* section lists shared settings under `quarkus.ai-telemetry.*`. Providers must adopt them explicitly.
+Langfuse still uses its xref:langfuse/all-config.adoc[provider-specific settings] and ignores the shared settings.
+
+For inherited settings, Quarkus uses the provider value first, then the shared value, then the built-in default.
+Dev Services startup, container sharing and trace export are build-time preferences. They cannot override `quarkus.devservices.enabled=false`, `quarkus.otel.enabled=false` or `quarkus.otel.traces.enabled=false`.
+The span filter applies at runtime. See the xref:index.adoc#shared-defaults[example provider overrides].
+
+The build-time switch `quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled=false` tells all participating providers to skip supplying capture defaults.
+It has no provider override and leaves explicit Quarkus LangChain4j capture settings in effect.
 
 include::./includes/quarkus-all-config.adoc[leveloffset=+1, opts=optional]

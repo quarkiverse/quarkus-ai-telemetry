@@ -43,8 +43,36 @@ In dev and test mode, a provider can start a local instance of its platform and 
 Dev UI::
 A provider can contribute a Dev UI card with a link to its platform's dashboard.
 
-Configuration prefix::
-All provider configuration lives under `quarkus.ai-telemetry.<provider>.*`, for example `quarkus.ai-telemetry.langfuse.*`.
+[#shared-defaults]
+== Shared Defaults and Provider Overrides
+
+Core defines shared defaults under `quarkus.ai-telemetry.*`. A provider must adopt a setting before it has any effect.
+
+NOTE: Langfuse still uses its xref:langfuse/all-config.adoc[own settings] under `quarkus.ai-telemetry.langfuse.*` and ignores the shared defaults.
+
+For settings a provider inherits, an explicit `quarkus.ai-telemetry.<provider>.*` value takes precedence over the shared value.
+If you set neither, the built-in default applies.
+The following examples illustrate inheritance with `example`, a test-only provider.
+
+At build time, disable Dev Services by default for participating providers and allow the example provider to start its service in dev and test modes.
+
+[source,properties]
+----
+quarkus.ai-telemetry.devservices.enabled=false
+quarkus.ai-telemetry.example.devservices.enabled=true
+----
+
+This leaves unrelated Quarkus Dev Services alone. Setting `quarkus.devservices.enabled=false` prevents all Dev Services from starting, including the example service.
+
+At runtime, select all spans by default and limit the example provider to AI spans and their ancestors.
+
+[source,properties]
+----
+quarkus.ai-telemetry.otel.span-filter=ALL
+quarkus.ai-telemetry.example.otel.span-filter=AI_ONLY
+----
+
+See xref:all-config.adoc[All Configuration Options] for the defaults, configuration phases and application-wide LangChain4j preference.
 
 == Installation
 
