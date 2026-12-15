@@ -14,10 +14,14 @@ class OpenTelemetryTracingDisabledTests extends BaseAiTelemetryTests {
             .contains(false))
             .addBuildChainCustomizer(chain -> registerLangChain4jConsumer(chain, marker -> assertThat(marker)
                     .isPresent()))
+            .overrideConfigKey("quarkus.ai-telemetry.otel.enabled", "true")
             .overrideConfigKey("quarkus.otel.traces.enabled", "false");
 
     @Test
-    void reportsTracingOffWhenOnlyTracingIsDisabled() {
+    void reportsTracingOffDespiteTheEnabledAiTelemetryPreference() {
+        assertThat(ConfigProvider.getConfig()
+                .getValue("quarkus.ai-telemetry.otel.enabled", Boolean.class))
+                .isTrue();
         assertThat(ConfigProvider.getConfig()
                 .getValue("quarkus.otel.traces.enabled", Boolean.class))
                 .isFalse();
