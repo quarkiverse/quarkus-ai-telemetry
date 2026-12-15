@@ -1,6 +1,6 @@
 name: Quarkus AI Telemetry - Core
 artifact: ${project.groupId}:${project.artifactId}:${project.version}
-description: Shared build-time integration detection for Quarkus AI Telemetry providers.
+description: Shared configuration defaults and build-time integration detection for Quarkus AI Telemetry providers.
 metadata:
   unlisted: true
   scm:

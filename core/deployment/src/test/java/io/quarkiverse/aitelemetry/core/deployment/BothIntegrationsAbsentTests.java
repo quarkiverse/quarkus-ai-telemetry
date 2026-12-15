@@ -4,9 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Set;
 
+import jakarta.inject.Inject;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import io.quarkiverse.aitelemetry.core.config.AiTelemetryConfig;
+import io.quarkiverse.aitelemetry.core.config.SpanFilterType;
 import io.quarkiverse.aitelemetry.core.deployment.config.AiTelemetryBuildTimeConfig;
 import io.quarkus.bootstrap.classloading.QuarkusClassLoader;
 import io.quarkus.builder.BuildChainBuilder;
@@ -21,12 +25,23 @@ class BothIntegrationsAbsentTests extends BaseAiTelemetryTests {
             .addBuildChainCustomizer(chain -> registerLangChain4jConsumer(chain, marker -> assertThat(marker)
                     .isEmpty()))
             .addBuildChainCustomizer(BothIntegrationsAbsentTests::registerBuildTimeConfigConsumer)
+            .overrideRuntimeConfigKey("quarkus.ai-telemetry.otel.span-filter", "ALL")
             .setExcludedDependencies(Set.of(OPEN_TELEMETRY, OPEN_TELEMETRY_DEPLOYMENT, LANGCHAIN4J, LANGCHAIN4J_DEPLOYMENT));
+
+    @Inject
+    AiTelemetryConfig config;
 
     @Test
     void producesNeitherBuildItemWithoutTheExtensions() {
         assertThat(QuarkusClassLoader.isClassPresentAtRuntime("io.quarkiverse.langchain4j.RegisterAiService"))
                 .isFalse();
+    }
+
+    @Test
+    void readsTheSpanFilterAtRuntime() {
+        assertThat(config.otel()
+                .spanFilter())
+                .isEqualTo(SpanFilterType.ALL);
     }
 
     private static void registerBuildTimeConfigConsumer(BuildChainBuilder chain) {

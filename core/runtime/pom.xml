@@ -9,7 +9,7 @@
 	</parent>
 	<artifactId>quarkus-ai-telemetry-core</artifactId>
 	<name>Quarkus AI Telemetry - Core - Runtime</name>
-	<description>Shared extension metadata for Quarkus AI Telemetry providers.</description>
+	<description>Shared configuration defaults and build-time integration detection for Quarkus AI Telemetry providers.</description>
 
 	<dependencies>
 		<dependency>
@@ -43,6 +43,24 @@
 						</goals>
 						<configuration>
 							<deployment>${project.groupId}:${project.artifactId}-deployment:${project.version}</deployment>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>default-compile</id>
+						<configuration>
+							<annotationProcessorPaths>
+								<path>
+									<groupId>io.quarkus</groupId>
+									<artifactId>quarkus-extension-processor</artifactId>
+									<version>${quarkus.version}</version>
+								</path>
+							</annotationProcessorPaths>
+							<annotationProcessorPathsUseDepMgmt>true</annotationProcessorPathsUseDepMgmt>
 						</configuration>
 					</execution>
 				</executions>
