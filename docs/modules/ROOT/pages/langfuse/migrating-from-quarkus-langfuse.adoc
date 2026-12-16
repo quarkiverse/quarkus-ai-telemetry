@@ -106,7 +106,7 @@ The plugin versions (`rewrite-maven-plugin` 6.46.1 and `rewrite-gradle-plugin` 7
 * *Dependencies and BOM.* `quarkus-langfuse` and `quarkus-langfuse-deployment` become `quarkus-ai-telemetry-langfuse` and `quarkus-ai-telemetry-langfuse-deployment`, and `io.quarkiverse.aitelemetry:quarkus-ai-telemetry-bom` is imported after your other BOMs. The migrated dependencies carry no version, because the BOM manages it. Version properties and variables that only the old dependencies used are removed.
 * *Configuration keys.* `quarkus.langfuse.*` becomes `quarkus.ai-telemetry.langfuse.*` in `application*.properties`, `application*.yml`, `application*.yaml` (profile files and `%profile.` keys included) and `META-INF/microprofile-config.properties`. `${quarkus.langfuse.*}` references in values and `quarkus.log.category."io.quarkiverse.langfuse..."` entries are updated too. Flat `quarkus.langfuse.*` keys in the `data` of ConfigMaps under `src/main/kubernetes` are renamed as well.
 * *Environment variables.* `QUARKUS_LANGFUSE_*` becomes `QUARKUS_AI_TELEMETRY_LANGFUSE_*` in `.env` files, Docker Compose files, `src/main/kubernetes` and `src/main/docker`.
-* *Java and Kotlin packages.* `com.langfuse.api`, `com.langfuse.testcontainers` and `io.quarkiverse.langfuse` (including `runtime.otel`, `runtime.jackson` and `runtime.langchain4j`) move to `io.quarkiverse.aitelemetry.langfuse...`.
+* *Java and Kotlin packages.* The LangChain4j capture classes and their logging categories move to `io.quarkiverse.aitelemetry.core.langchain4j`. The remaining `io.quarkiverse.langfuse` packages, `com.langfuse.api` and `com.langfuse.testcontainers` move to `io.quarkiverse.aitelemetry.langfuse...`.
 * *Quoted text in Java and Kotlin.* Package names and `quarkus.langfuse` config keys inside string literals, for example `@ConfigProperty(name = "quarkus.langfuse.base-url")`, are renamed too.
 
 == After the run
@@ -135,7 +135,8 @@ Follow these steps if you cannot use the recipe. They match the recipe's steps o
 . Replace the package prefixes in imports and fully qualified names:
 ** `com.langfuse.api` → `io.quarkiverse.aitelemetry.langfuse.api`
 ** `com.langfuse.testcontainers` → `io.quarkiverse.aitelemetry.langfuse.testcontainers`
-** `io.quarkiverse.langfuse.runtime.otel`, `.jackson` and `.langchain4j` → `io.quarkiverse.aitelemetry.langfuse.otel`, `.jackson` and `.langchain4j`
+** `io.quarkiverse.langfuse.runtime.otel` and `.jackson` → `io.quarkiverse.aitelemetry.langfuse.otel` and `.jackson`
+** `io.quarkiverse.langfuse.runtime.langchain4j` and `io.quarkiverse.aitelemetry.langfuse.langchain4j` → `io.quarkiverse.aitelemetry.core.langchain4j`. Rename `LangfuseLangchain4jConfigBuilder` to `LangChain4jTracingConfigBuilder` and `LangfuseLangchain4jConfigSourceFactory` to `LangChain4jTracingConfigSourceFactory` in imports, references and logging categories. Recompile after changing these types.
 ** `io.quarkiverse.langfuse` → `io.quarkiverse.aitelemetry.langfuse`
 . Update config keys and package names inside string literals in Java and Kotlin sources.
 

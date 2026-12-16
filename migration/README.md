@@ -12,7 +12,13 @@ It is not a Quarkus extension, and it is not part of the BOM.
 
 ## Status
 
-In progress. The entry-point recipe `MigrateFromQuarkusLangfuse` composes all the migration steps, in this order: `MigrateMavenDependencies` (Maven coordinates and the BOM import), `MigrateGradleDependencies` (Gradle coordinates, the platform BOM and version catalogs), `MigrateConfigKeys` and `MigrateEnvVars` (configuration), `MigratePackages` (Java and Kotlin packages) and `MigrateConfigKeyLiterals` (config keys in Java and Kotlin string literals). `MigrateConfigKeyLiterals` stays last: it is a text replacement, so the type-aware package change would skip the Java and Kotlin files if it ran after it.
+In progress. The entry-point recipe `MigrateFromQuarkusLangfuse` runs the following steps in order.
+
+1. `MigrateMavenDependencies` updates Maven coordinates and imports the BOM.
+2. `MigrateGradleDependencies` updates Gradle coordinates, the platform BOM and version catalogs.
+3. `MigrateConfigKeys` and `MigrateEnvVars` update configuration.
+4. `MigratePackages` moves Java and Kotlin types and packages, including Langfuse's LangChain4j capture classes and logging categories. The capture classes move to core even in projects that already use AI Telemetry coordinates.
+5. `MigrateConfigKeyLiterals` updates configuration keys in Java and Kotlin string literals. It runs last because text replacements discard the syntax trees needed for type and package changes.
 
 ## Usage
 

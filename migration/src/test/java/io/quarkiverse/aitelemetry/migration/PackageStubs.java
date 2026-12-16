@@ -11,12 +11,21 @@ import java.util.stream.Stream;
 import javax.tools.ToolProvider;
 
 /**
- * Compiles stand-ins for the 0.10.0 types the package tests import (same fully qualified names), so the Java and
+ * Compiles stand-ins for the original Langfuse and AI Telemetry types the package tests import, so the Java and
  * Kotlin parsers attribute types the way they do in a real project. Compiled once per JVM into {@code target/stubs}.
  */
 final class PackageStubs {
     private static final Path SOURCES = Path.of("target", "stubs", "src");
     private static final Path CLASSES = Path.of("target", "stubs", "classes");
+    static final String LEGACY_LANGCHAIN4J = "io.quarkiverse.langfuse.runtime.langchain4j";
+    static final String LANGFUSE_LANGCHAIN4J = "io.quarkiverse.aitelemetry.langfuse.langchain4j";
+    private static final String BUILDER = "public class LangfuseLangchain4jConfigBuilder {}";
+    private static final String SOURCE_FACTORY = """
+            public class LangfuseLangchain4jConfigSourceFactory {
+                public static final int ORDINAL = 50;
+                public static final String LC4J_TRACING_INCLUDE_PROMPT = "quarkus.langchain4j.tracing.include-prompt";
+            }
+            """;
 
     private static final Map<String, String> TYPES = Map.ofEntries(
             Map.entry("com.langfuse.api.LangfuseApi", "public interface LangfuseApi {}"),
@@ -31,8 +40,10 @@ final class PackageStubs {
             Map.entry("io.quarkiverse.langfuse.runtime.otel.LangfuseSpanProcessor", "public class LangfuseSpanProcessor {}"),
             Map.entry("io.quarkiverse.langfuse.runtime.jackson.ChatMessageWithPlaceholdersMixin",
                     "public abstract class ChatMessageWithPlaceholdersMixin {}"),
-            Map.entry("io.quarkiverse.langfuse.runtime.langchain4j.LangfuseLangchain4jConfigBuilder",
-                    "public class LangfuseLangchain4jConfigBuilder {}"),
+            Map.entry(LEGACY_LANGCHAIN4J + ".LangfuseLangchain4jConfigBuilder", BUILDER),
+            Map.entry(LEGACY_LANGCHAIN4J + ".LangfuseLangchain4jConfigSourceFactory", SOURCE_FACTORY),
+            Map.entry(LANGFUSE_LANGCHAIN4J + ".LangfuseLangchain4jConfigBuilder", BUILDER),
+            Map.entry(LANGFUSE_LANGCHAIN4J + ".LangfuseLangchain4jConfigSourceFactory", SOURCE_FACTORY),
             Map.entry("io.quarkiverse.langfuse.util.ValidationUtils",
                     "public final class ValidationUtils { public static String ensureNotBlank(String s, String n) { return s; } }"));
 

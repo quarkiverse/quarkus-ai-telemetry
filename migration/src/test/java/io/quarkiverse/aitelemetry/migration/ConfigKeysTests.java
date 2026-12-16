@@ -173,6 +173,10 @@ class ConfigKeysTests implements RewriteTest {
                         quarkus.log.category."io.quarkiverse.langfuse.runtime.otel".level=TRACE
                         quarkus.log.category."io.quarkiverse.langfuse.runtime.jackson".level=TRACE
                         quarkus.log.category."io.quarkiverse.langfuse.runtime.langchain4j".level=TRACE
+                        %test.quarkus.log.category."io.quarkiverse.aitelemetry.langfuse.langchain4j".min-level=DEBUG
+                        %dev.quarkus.log.category."io.quarkiverse.langfuse.runtime.langchain4j.LangfuseLangchain4jConfigBuilder".level=DEBUG
+                        quarkus.log.category."io.quarkiverse.aitelemetry.langfuse.langchain4j.LangfuseLangchain4jConfigSourceFactory".level=TRACE
+                        quarkus.log.category."org.acme.LangfuseLangchain4jConfigBuilder".level=WARN
                         %dev.quarkus.log.category."com.langfuse.api".min-level=TRACE
                         quarkus.log.category."com.langfuse.testcontainers".level=DEBUG
                         quarkus.log.category."io.quarkiverse.langfuse-other".level=INFO
@@ -182,7 +186,11 @@ class ConfigKeysTests implements RewriteTest {
                         quarkus.log.category."io.quarkiverse.aitelemetry.langfuse".level=DEBUG
                         quarkus.log.category."io.quarkiverse.aitelemetry.langfuse.otel".level=TRACE
                         quarkus.log.category."io.quarkiverse.aitelemetry.langfuse.jackson".level=TRACE
-                        quarkus.log.category."io.quarkiverse.aitelemetry.langfuse.langchain4j".level=TRACE
+                        quarkus.log.category."io.quarkiverse.aitelemetry.core.langchain4j".level=TRACE
+                        %test.quarkus.log.category."io.quarkiverse.aitelemetry.core.langchain4j".min-level=DEBUG
+                        %dev.quarkus.log.category."io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigBuilder".level=DEBUG
+                        quarkus.log.category."io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory".level=TRACE
+                        quarkus.log.category."org.acme.LangfuseLangchain4jConfigBuilder".level=WARN
                         %dev.quarkus.log.category."io.quarkiverse.aitelemetry.langfuse.api".min-level=TRACE
                         quarkus.log.category."io.quarkiverse.aitelemetry.langfuse.testcontainers".level=DEBUG
                         quarkus.log.category."io.quarkiverse.langfuse-other".level=INFO
@@ -194,6 +202,15 @@ class ConfigKeysTests implements RewriteTest {
     @Test
     void unrelatedKeysAndFilesStayUntouched() {
         rewriteRun(
+                properties(
+                        """
+                                quarkus.log.category."io.quarkiverse.langfuse.runtime.langchain4j.LangfuseLangchain4jConfigBuilderExtra".level=WARN
+                                quarkus.log.category."io.quarkiverse.aitelemetry.langfuse.langchain4jExtra".level=INFO
+                                quarkus.log.category."io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory".level=TRACE
+                                my.quarkus.log.category."io.quarkiverse.langfuse.runtime.langchain4j".level=DEBUG
+                                example=quarkus.log.category."io.quarkiverse.aitelemetry.langfuse.langchain4j".level
+                                """,
+                        spec -> spec.path("src/main/resources/application-dev.properties")),
                 properties("quarkus.langchain4j.openai.api-key=x\nquarkus.http.port=8080\n",
                         spec -> spec.path("src/main/resources/application.properties")),
                 yaml("quarkus:\n  langchain4j:\n    openai:\n      api-key: x\n",

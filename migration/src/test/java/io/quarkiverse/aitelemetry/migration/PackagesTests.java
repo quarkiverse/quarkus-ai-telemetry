@@ -1,11 +1,15 @@
 package io.quarkiverse.aitelemetry.migration;
 
+import static io.quarkiverse.aitelemetry.migration.PackageStubs.LANGFUSE_LANGCHAIN4J;
+import static io.quarkiverse.aitelemetry.migration.PackageStubs.LEGACY_LANGCHAIN4J;
 import static org.openrewrite.java.Assertions.java;
 import static org.openrewrite.kotlin.Assertions.kotlin;
 import static org.openrewrite.properties.Assertions.properties;
 import static org.openrewrite.test.SourceSpecs.text;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.kotlin.KotlinParser;
 import org.openrewrite.test.RecipeSpec;
@@ -78,7 +82,7 @@ class PackagesTests implements RewriteTest {
     }
 
     @Test
-    void runtimeOtelJacksonAndLangchain4jDropTheRuntimeSegment() {
+    void movesLangChain4jToCoreAndKeepsOtelAndJacksonInLangfuse() {
         rewriteRun(java(
                 """
                         package org.acme;
@@ -96,17 +100,134 @@ class PackagesTests implements RewriteTest {
                 """
                         package org.acme;
 
+                        import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigBuilder;
                         import io.quarkiverse.aitelemetry.langfuse.jackson.ChatMessageWithPlaceholdersMixin;
-                        import io.quarkiverse.aitelemetry.langfuse.langchain4j.*;
                         import io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessor;
 
                         class Runtime {
                             LangfuseSpanProcessor processor;
                             Class<?> mixin = ChatMessageWithPlaceholdersMixin.class;
-                            LangfuseLangchain4jConfigBuilder builder;
+                            LangChain4jTracingConfigBuilder builder;
                         }
                         """,
                 spec -> spec.path("src/main/java/org/acme/Runtime.java")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { LEGACY_LANGCHAIN4J, LANGFUSE_LANGCHAIN4J })
+    void migratesJavaCaptureTypesAndStaticImports(String oldPackage) {
+        rewriteRun(java(
+                """
+                        package org.acme;
+
+                        import static %1$s.LangfuseLangchain4jConfigSourceFactory.LC4J_TRACING_INCLUDE_PROMPT;
+
+                        import %1$s.LangfuseLangchain4jConfigBuilder;
+
+                        /** See {@link LangfuseLangchain4jConfigBuilder} and {@link %1$s.LangfuseLangchain4jConfigSourceFactory}. */
+                        class App {
+                            LangfuseLangchain4jConfigBuilder builder;
+                            %1$s.LangfuseLangchain4jConfigSourceFactory factory;
+                            String key = LC4J_TRACING_INCLUDE_PROMPT;
+                        }
+                        """
+                        .formatted(oldPackage),
+                """
+                        package org.acme;
+
+                        import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigBuilder;
+                        import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory;
+
+                        import static io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory.LC4J_TRACING_INCLUDE_PROMPT;
+
+                        /** See {@link LangChain4jTracingConfigBuilder} and {@link io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory}. */
+                        class App {
+                            LangChain4jTracingConfigBuilder builder;
+                            LangChain4jTracingConfigSourceFactory factory;
+                            String key = LC4J_TRACING_INCLUDE_PROMPT;
+                        }
+                        """,
+                spec -> spec.path("src/main/java/org/acme/App.java")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { LEGACY_LANGCHAIN4J, LANGFUSE_LANGCHAIN4J })
+    void migratesKotlinCaptureTypesAndConstantImports(String oldPackage) {
+        rewriteRun(kotlin(
+                """
+                        package org.acme
+
+                        import %1$s.*
+                        import %1$s.LangfuseLangchain4jConfigSourceFactory.ORDINAL
+
+                        class App(val builder: LangfuseLangchain4jConfigBuilder, val factory: LangfuseLangchain4jConfigSourceFactory) {
+                            val ordinal = ORDINAL
+                        }
+                        """
+                        .formatted(oldPackage),
+                """
+                        package org.acme
+
+                        import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigBuilder
+                        import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory
+                        import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory.ORDINAL
+
+                        class App(val builder: LangChain4jTracingConfigBuilder, val factory: LangChain4jTracingConfigSourceFactory) {
+                            val ordinal = ORDINAL
+                        }
+                        """,
+                spec -> spec.path("src/main/kotlin/org/acme/App.kt")));
+    }
+
+    @Test
+    void preservesStaticWildcardWhenImportingTheFactory() {
+        rewriteRun(java(
+                """
+                        package org.acme;
+
+                        import io.quarkiverse.aitelemetry.langfuse.langchain4j.LangfuseLangchain4jConfigSourceFactory;
+
+                        import static io.quarkiverse.aitelemetry.langfuse.langchain4j.LangfuseLangchain4jConfigSourceFactory.*;
+
+                        class App {
+                            LangfuseLangchain4jConfigSourceFactory factory;
+                            int ordinal = ORDINAL;
+                        }
+                        """,
+                """
+                        package org.acme;
+
+                        import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory;
+
+                        import static io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory.*;
+
+                        class App {
+                            LangChain4jTracingConfigSourceFactory factory;
+                            int ordinal = ORDINAL;
+                        }
+                        """,
+                spec -> spec.path("src/main/java/org/acme/App.java")));
+    }
+
+    @Test
+    void leavesCoreTypesAndUnrelatedNamesAlone() {
+        rewriteRun(java(
+                """
+                        package org.acme;
+
+                        import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigBuilder;
+                        import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory;
+
+                        class LangfuseLangchain4jConfigBuilder {
+                            LangChain4jTracingConfigBuilder builder;
+                            LangChain4jTracingConfigSourceFactory factory;
+                            String other = "org.acme.LangfuseLangchain4jConfigSourceFactory";
+                            String prefixed = "org.io.quarkiverse.langfuse.runtime.langchain4j.LangfuseLangchain4jConfigBuilder";
+                            String similar = "io.quarkiverse.aitelemetry.langfuse.langchain4jExtra.LangfuseLangchain4jConfigBuilder";
+                            String suffix = "io.quarkiverse.langfuse.runtime.langchain4j.LangfuseLangchain4jConfigSourceFactoryTest";
+                        }
+                        """,
+                spec -> spec.path("src/main/java/org/acme/LangfuseLangchain4jConfigBuilder.java")));
     }
 
     @Test
@@ -268,6 +389,8 @@ class PackagesTests implements RewriteTest {
 
                         class Literals {
                             // see io.quarkiverse.langfuse.runtime.jackson for the mixins
+                            // See io.quarkiverse.aitelemetry.langfuse.langchain4j.LangfuseLangchain4jConfigBuilder.
+                            String factory = "io.quarkiverse.langfuse.runtime.langchain4j.LangfuseLangchain4jConfigSourceFactory";
                             Object a() throws Exception {
                                 return Class.forName("io.quarkiverse.langfuse.runtime.otel.LangfuseSpanProcessor");
                             }
@@ -284,12 +407,14 @@ class PackagesTests implements RewriteTest {
 
                         class Literals {
                             // see io.quarkiverse.aitelemetry.langfuse.jackson for the mixins
+                            // See io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigBuilder.
+                            String factory = "io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory";
                             Object a() throws Exception {
                                 return Class.forName("io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessor");
                             }
                             String b() { return "io.quarkiverse.aitelemetry.langfuse.api.LangfuseApi"; }
                             String c() { return "io.quarkiverse.aitelemetry.langfuse.testcontainers.LangfuseContainer"; }
-                            String d() { return "see io.quarkiverse.aitelemetry.langfuse.langchain4j for details"; }
+                            String d() { return "see io.quarkiverse.aitelemetry.core.langchain4j for details"; }
                             String e() { return "io.quarkiverse.aitelemetry.langfuse.config.LangfuseConfig"; }
                             // A string that holds only the bare package is treated as the package (it may be the old groupId)
                             String f() { return "io.quarkiverse.aitelemetry.langfuse"; }
@@ -323,9 +448,11 @@ class PackagesTests implements RewriteTest {
                         package org.acme
 
                         val a = Class.forName("io.quarkiverse.langfuse.runtime.otel.LangfuseSpanProcessor")
+                        val builder = "io.quarkiverse.langfuse.runtime.langchain4j.LangfuseLangchain4jConfigBuilder"
+                        // io.quarkiverse.aitelemetry.langfuse.langchain4j.LangfuseLangchain4jConfigSourceFactory.ORDINAL
                         val b = "${'$'}{1} com.langfuse.api.LangfuseApi"
                         val c = ""\"
-                            io.quarkiverse.langfuse.runtime.langchain4j
+                            io.quarkiverse.aitelemetry.langfuse.langchain4j
                         ""\"
                         val coordinates = "io.quarkiverse.langfuse:quarkus-langfuse:0.10.0"
                         """,
@@ -333,9 +460,11 @@ class PackagesTests implements RewriteTest {
                         package org.acme
 
                         val a = Class.forName("io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessor")
+                        val builder = "io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigBuilder"
+                        // io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory.ORDINAL
                         val b = "${'$'}{1} io.quarkiverse.aitelemetry.langfuse.api.LangfuseApi"
                         val c = ""\"
-                            io.quarkiverse.aitelemetry.langfuse.langchain4j
+                            io.quarkiverse.aitelemetry.core.langchain4j
                         ""\"
                         val coordinates = "io.quarkiverse.langfuse:quarkus-langfuse:0.10.0"
                         """,

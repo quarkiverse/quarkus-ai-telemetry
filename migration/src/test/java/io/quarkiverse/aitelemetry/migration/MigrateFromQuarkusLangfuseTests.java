@@ -9,6 +9,7 @@ import static org.openrewrite.kotlin.Assertions.kotlin;
 import static org.openrewrite.maven.Assertions.pomXml;
 import static org.openrewrite.properties.Assertions.properties;
 import static org.openrewrite.test.SourceSpecs.text;
+import static org.openrewrite.yaml.Assertions.yaml;
 
 import org.junit.jupiter.api.Test;
 import org.openrewrite.java.JavaParser;
@@ -85,10 +86,16 @@ class MigrateFromQuarkusLangfuseTests implements RewriteTest {
                         """
                                 quarkus.langfuse.base-url=http://localhost:3000
                                 %dev.quarkus.langfuse.public-key=pk
+                                quarkus.log.category."io.quarkiverse.langfuse.runtime.langchain4j".level=TRACE
+                                %dev.quarkus.log.category."io.quarkiverse.langfuse.runtime.langchain4j.LangfuseLangchain4jConfigSourceFactory".level=DEBUG
+                                quarkus.langchain4j.tracing.include-prompt=false
                                 """,
                         """
                                 quarkus.ai-telemetry.langfuse.base-url=http://localhost:3000
                                 %dev.quarkus.ai-telemetry.langfuse.public-key=pk
+                                quarkus.log.category."io.quarkiverse.aitelemetry.core.langchain4j".level=TRACE
+                                %dev.quarkus.log.category."io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory".level=DEBUG
+                                quarkus.langchain4j.tracing.include-prompt=false
                                 """,
                         spec -> spec.path("src/main/resources/application.properties")),
                 text(
@@ -101,6 +108,7 @@ class MigrateFromQuarkusLangfuseTests implements RewriteTest {
 
                                 import com.langfuse.api.LangfuseApi;
                                 import io.quarkiverse.langfuse.QuarkusLangfuseClient;
+                                import io.quarkiverse.langfuse.runtime.langchain4j.LangfuseLangchain4jConfigBuilder;
                                 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
                                 class App {
@@ -108,6 +116,7 @@ class MigrateFromQuarkusLangfuseTests implements RewriteTest {
                                     String url;
 
                                     LangfuseApi api;
+                                    LangfuseLangchain4jConfigBuilder builder;
                                     QuarkusLangfuseClient client;
                                 }
                                 """,
@@ -115,6 +124,7 @@ class MigrateFromQuarkusLangfuseTests implements RewriteTest {
                                 package org.acme;
 
                                 import io.quarkiverse.aitelemetry.langfuse.api.LangfuseApi;
+                                import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigBuilder;
                                 import io.quarkiverse.aitelemetry.langfuse.QuarkusLangfuseClient;
                                 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
@@ -123,10 +133,124 @@ class MigrateFromQuarkusLangfuseTests implements RewriteTest {
                                     String url;
 
                                     LangfuseApi api;
+                                    LangChain4jTracingConfigBuilder builder;
                                     QuarkusLangfuseClient client;
                                 }
                                 """,
                         spec -> spec.path("src/main/java/org/acme/App.java")));
+    }
+
+    @Test
+    void migratesCaptureTypesWithoutChangingCurrentMavenCoordinates() {
+        rewriteRun(
+                pomXml(
+                        """
+                                <project>
+                                  <modelVersion>4.0.0</modelVersion>
+                                  <groupId>org.acme</groupId>
+                                  <artifactId>app</artifactId>
+                                  <version>1.0.0-SNAPSHOT</version>
+                                  <dependencies>
+                                    <dependency>
+                                      <groupId>io.quarkiverse.aitelemetry</groupId>
+                                      <artifactId>quarkus-ai-telemetry-langfuse</artifactId>
+                                      <version>%s</version>
+                                    </dependency>
+                                  </dependencies>
+                                </project>
+                                """.formatted(VERSION)),
+                java(
+                        """
+                                package org.acme;
+
+                                import static io.quarkiverse.aitelemetry.langfuse.langchain4j.LangfuseLangchain4jConfigSourceFactory.ORDINAL;
+
+                                import io.quarkiverse.aitelemetry.langfuse.langchain4j.LangfuseLangchain4jConfigBuilder;
+
+                                class App {
+                                    LangfuseLangchain4jConfigBuilder builder;
+                                    int ordinal = ORDINAL;
+                                }
+                                """,
+                        """
+                                package org.acme;
+
+                                import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigBuilder;
+
+                                import static io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory.ORDINAL;
+
+                                class App {
+                                    LangChain4jTracingConfigBuilder builder;
+                                    int ordinal = ORDINAL;
+                                }
+                                """,
+                        spec -> spec.path("src/main/java/org/acme/App.java")),
+                properties(
+                        """
+                                quarkus.log.category."io.quarkiverse.aitelemetry.langfuse.langchain4j".level=DEBUG
+                                %test.quarkus.log.category."io.quarkiverse.aitelemetry.langfuse.langchain4j.LangfuseLangchain4jConfigBuilder".level=TRACE
+                                quarkus.langchain4j.tracing.include-completion=false
+                                """,
+                        """
+                                quarkus.log.category."io.quarkiverse.aitelemetry.core.langchain4j".level=DEBUG
+                                %test.quarkus.log.category."io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigBuilder".level=TRACE
+                                quarkus.langchain4j.tracing.include-completion=false
+                                """,
+                        spec -> spec.path("src/main/resources/application.properties")));
+    }
+
+    @Test
+    void migratesYamlCaptureCategoriesAlongsideValueReferences() {
+        rewriteRun(yaml(
+                """
+                        url: ${quarkus.langfuse.base-url}
+                        quarkus:
+                          langchain4j:
+                            tracing:
+                              include-tool-arguments: false
+                              include-tool-result: true
+                          log:
+                            category:
+                              "io.quarkiverse.langfuse.runtime.langchain4j":
+                                level: TRACE
+                              "io.quarkiverse.aitelemetry.langfuse.langchain4j.LangfuseLangchain4jConfigBuilder":
+                                level: DEBUG
+                              "org.acme":
+                                level: INFO
+                        "%dev":
+                          quarkus:
+                            log:
+                              category:
+                                "io.quarkiverse.aitelemetry.langfuse.langchain4j":
+                                  min-level: TRACE
+                                "io.quarkiverse.langfuse.runtime.langchain4j.LangfuseLangchain4jConfigSourceFactory":
+                                  level: DEBUG
+                        """,
+                """
+                        url: ${quarkus.ai-telemetry.langfuse.base-url}
+                        quarkus:
+                          langchain4j:
+                            tracing:
+                              include-tool-arguments: false
+                              include-tool-result: true
+                          log:
+                            category:
+                              "io.quarkiverse.aitelemetry.core.langchain4j":
+                                level: TRACE
+                              "io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigBuilder":
+                                level: DEBUG
+                              "org.acme":
+                                level: INFO
+                        "%dev":
+                          quarkus:
+                            log:
+                              category:
+                                "io.quarkiverse.aitelemetry.core.langchain4j":
+                                  min-level: TRACE
+                                "io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory":
+                                  level: DEBUG
+                        """,
+                spec -> spec.path("src/main/resources/application.yaml")));
     }
 
     @Test
@@ -212,18 +336,25 @@ class MigrateFromQuarkusLangfuseTests implements RewriteTest {
                         package org.acme
 
                         import io.quarkiverse.langfuse.LangfuseOperations
+                        import io.quarkiverse.langfuse.runtime.langchain4j.LangfuseLangchain4jConfigSourceFactory
 
                         class KApp(val operations: LangfuseOperations) {
                             val key = "quarkus.langfuse.base-url"
+                            val factory = LangfuseLangchain4jConfigSourceFactory()
+                            val builder = io.quarkiverse.langfuse.runtime.langchain4j.LangfuseLangchain4jConfigBuilder()
                         }
                         """,
                 """
                         package org.acme
 
+                        import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigBuilder
+                        import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory
                         import io.quarkiverse.aitelemetry.langfuse.LangfuseOperations
 
                         class KApp(val operations: LangfuseOperations) {
                             val key = "quarkus.ai-telemetry.langfuse.base-url"
+                            val factory = LangChain4jTracingConfigSourceFactory()
+                            val builder = LangChain4jTracingConfigBuilder()
                         }
                         """,
                 spec -> spec.path("src/main/kotlin/org/acme/KApp.kt")));
