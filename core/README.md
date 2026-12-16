@@ -8,7 +8,7 @@ Applications add only their chosen provider. Each provider decides which default
 Langfuse still uses its own settings.
 Each provider decides how to render messages, which additional spans to match and when to filter.
 
-- [Runtime](runtime/README.md) supplies extension metadata and the span filter default, resolves GenAI messages and selects AI spans with their ancestors.
+- [Runtime](runtime/README.md) supplies extension metadata, the span filter default and a configuration builder for LangChain4j capture defaults. It also resolves GenAI messages and selects AI spans with their ancestors.
 - [Deployment](deployment/README.md) supplies build-time defaults and build items for optional integrations.
 
 The [BOM](../bom/README.md) manages both JARs.

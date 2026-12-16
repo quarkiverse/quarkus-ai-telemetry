@@ -10,6 +10,12 @@ The extension is unlisted and declares no capabilities or beans. OpenTelemetry r
 Providers can inherit this `SpanFilterType` setting to select AI spans and their ancestors (`AI_ONLY`, the default)
 or all spans (`ALL`). Each provider decides when to apply the filter.
 
+When registered at deployment time,
+[`LangChain4jTracingConfigBuilder`](src/main/java/io/quarkiverse/aitelemetry/core/langchain4j/LangChain4jTracingConfigBuilder.java)
+adds a runtime configuration source at ordinal 50. It enables capture of prompts, completions,
+tool arguments and tool results in Quarkus LangChain4j spans by default. Application settings
+can override each default independently. Every exporter receiving those spans can see the captured content.
+
 Providers that use OpenTelemetry can pass the original span attributes to
 [`GenAiMessageAttributes`](src/main/java/io/quarkiverse/aitelemetry/core/otel/GenAiMessageAttributes.java).
 `resolveInput` and `resolveOutput` return `Optional<Value<?>>` independently. Each provider decides how
