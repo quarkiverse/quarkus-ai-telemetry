@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.eclipse.microprofile.config.ConfigProvider;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.BeforeParameterizedClassInvocation;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import io.quarkiverse.aitelemetry.langfuse.otel.LangfuseOtelConfigSourceFactory;
@@ -14,6 +15,11 @@ import io.quarkiverse.aitelemetry.langfuse.otel.LangfuseOtelConfigSourceFactory;
         "LANGFUSE_ONLY, false, true"
 })
 class OtelExportLangfuseOnlyTests extends BaseOtelExportTests {
+    @BeforeParameterizedClassInvocation
+    static void verifyCaptureRegistrations() {
+        expectCaptureRegistrations(1, 1);
+    }
+
     @Test
     void configuresStandardExporterWithoutLangfuseSpanProcessor() {
         assertThat(ConfigProvider.getConfig()

@@ -10,7 +10,7 @@ Both integrations are optional. This module verifies the extension still starts 
 
 ## What it contains
 
-- `LangfuseNoOtelBeansTest`, which asserts the Langfuse client and API beans exist, that `LangfuseSpanProcessor` is not loadable and that the LangChain4j tracing properties are not set
+- `LangfuseNoOtelBeansTest`, which asserts the Langfuse client and API beans exist, that `LangfuseSpanProcessor` is not loadable and that both the shared capture source and the LangChain4j tracing properties are absent
 - Dev Services disabled, with a fixed `base-url` and keys, so no containers are needed
 
 ## Build

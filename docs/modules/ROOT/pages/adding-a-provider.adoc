@@ -65,19 +65,18 @@ The application need not declare any AI services. The marker is independent of O
 === Example from Langfuse
 
 Both Langfuse exporter steps use `isLangfuseTracingEnabled` to check the provider switch and the build-time tracing flag.
-Only the step that sets Quarkus LangChain4j capture defaults also needs the marker.
+The step that requests capture defaults uses the same check. Core handles LangChain4j detection.
 
 [source,java]
 ----
 @BuildStep
-void registerLangChain4jTracingDefaults(
+void requestLangChain4jTracingDefaults(
         LangfuseBuildTimeConfig config,
         Optional<OpenTelemetryAvailableBuildItem> openTelemetry,
-        Optional<LangChain4jAvailableBuildItem> langChain4j,
-        BuildProducer<RunTimeConfigBuilderBuildItem> configBuilders) {
+        BuildProducer<LangChain4jTracingDefaultsRequestBuildItem> requests) {
 
-    if (isLangfuseTracingEnabled(config, openTelemetry) && langChain4j.isPresent()) {
-        configBuilders.produce(new RunTimeConfigBuilderBuildItem(LangfuseLangchain4jConfigBuilder.class));
+    if (isLangfuseTracingEnabled(config, openTelemetry)) {
+        requests.produce(new LangChain4jTracingDefaultsRequestBuildItem());
     }
 }
 
@@ -90,7 +89,7 @@ private static boolean isLangfuseTracingEnabled(LangfuseBuildTimeConfig config,
 ----
 
 Without Quarkus LangChain4j, Langfuse can still export spans.
-With the marker present and tracing enabled for Langfuse, the provider supplies overridable defaults for capturing prompts, completions, tool arguments and tool results.
+With the marker present, core supplies the requested defaults unless the application disables automatic capture.
 See xref:langfuse/opentelemetry.adoc[Langfuse OpenTelemetry integration] for the settings.
 
 == Use Core in an OpenTelemetry Exporter

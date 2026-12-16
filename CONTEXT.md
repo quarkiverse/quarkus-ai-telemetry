@@ -40,7 +40,7 @@ The [core](core/README.md) and [provider](providers/README.md) module READMEs de
 
 Each provider depends on [core runtime](core/runtime/README.md) and its build processor depends on [core deployment](core/deployment/README.md). Applications get core transitively through their provider, with no new settings or dependencies to declare.
 
-Core reports OpenTelemetry availability and build-time tracing state separately from Quarkus LangChain4j availability. Providers consume optional build items and apply their own configuration. For example, Langfuse can export spans without LangChain4j and supplies capture defaults only when LangChain4j is available and Langfuse tracing is enabled.
+Core reports OpenTelemetry availability and build-time tracing state separately from Quarkus LangChain4j availability. Providers consume optional build items and apply their own configuration. Langfuse requests capture defaults whenever it enables trace export. Core checks LangChain4j availability, so export works without LangChain4j.
 
 At runtime, `GenAiMessageAttributes` resolves input and output from the original OpenTelemetry span attributes. `AiSpanFilter` selects GenAI spans, any additional provider matches and their ancestors in the current batch. Providers own message rendering, additional matching rules, filter settings and export.
 

@@ -13,7 +13,7 @@ Quarkus splits an extension into a runtime module (code that runs in the applica
 - Configuration in `io.quarkiverse.aitelemetry.langfuse.config` (prefix `quarkus.ai-telemetry.langfuse`)
 - CDI bean creators in `io.quarkiverse.aitelemetry.langfuse.runtime` for `LangfuseApi` and the Quarkus Langfuse clients, and the Quarkus HTTP client in `io.quarkiverse.aitelemetry.langfuse.client`
 - The higher-level `LangfuseOperations` / `AsyncLangfuseOperations` API in `io.quarkiverse.aitelemetry.langfuse.api`
-- OpenTelemetry span export in `io.quarkiverse.aitelemetry.langfuse.otel`, LangChain4j support in `...langfuse.langchain4j` and the Jackson mixin in `...langfuse.jackson`
+- OpenTelemetry span export in `io.quarkiverse.aitelemetry.langfuse.otel` and the Jackson mixin in `...langfuse.jackson`
 - `META-INF/quarkus-extension.yaml`, the extension descriptor, whose `guide` points at the [Langfuse documentation](../../../docs/modules/ROOT/pages/langfuse/index.adoc)
 
 The compiled classes of the [client](../client/README.md) module are unpacked into this module's JAR during `prepare-package`.
@@ -23,7 +23,7 @@ The compiled classes of the [client](../client/README.md) module are unpacked in
 Published to Maven Central and managed by the [BOM](../../../bom/README.md). The deployment module depends on it.
 
 This module brings in [core runtime](../../../core/runtime/README.md) transitively for applications. OpenTelemetry and Quarkus LangChain4j remain optional.
-When OpenTelemetry tracing and the Langfuse integration are enabled at build time and Quarkus LangChain4j is available, Langfuse supplies overridable defaults for capturing prompts, completions, tool arguments and tool results.
+Core supplies the [LangChain4j capture defaults](../../../docs/modules/ROOT/pages/langfuse/opentelemetry.adoc) requested by Langfuse. The OTLP configuration for `LANGFUSE_ONLY` stays in this module.
 
 ## Span export
 

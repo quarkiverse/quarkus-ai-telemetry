@@ -20,7 +20,8 @@ class OtelExportAllTests extends BaseOtelExportTests {
     private static final String APPLICATION_ENDPOINT = "http://localhost:14317";
 
     @BeforeParameterizedClassInvocation
-    static void configureApplicationEndpoint() {
+    static void configureApplicationExporterAndVerifyCaptureRegistrations() {
+        expectCaptureRegistrations(1, 1);
         extensionTest.overrideRuntimeConfigKey(LangfuseOtelConfigSourceFactory.OTEL_ENDPOINT_KEY, APPLICATION_ENDPOINT);
     }
 

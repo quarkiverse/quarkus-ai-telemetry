@@ -36,7 +36,7 @@ OpenTelemetry export::
 With OpenTelemetry tracing enabled, a provider can export AI spans that follow the https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/[OpenTelemetry GenAI semantic conventions] (`gen_ai.*` attributes). See xref:langfuse/opentelemetry.adoc[the Langfuse OpenTelemetry integration] for an example.
 
 Quarkus LangChain4j integration::
-When Quarkus LangChain4j is available, a provider can supply defaults for what to capture in its spans.
+When Quarkus LangChain4j is available, providers can request application-wide capture defaults from core.
 
 DevServices::
 In dev and test mode, a provider can start a local instance of its platform and configure the extension to use it, so no manual setup is required.

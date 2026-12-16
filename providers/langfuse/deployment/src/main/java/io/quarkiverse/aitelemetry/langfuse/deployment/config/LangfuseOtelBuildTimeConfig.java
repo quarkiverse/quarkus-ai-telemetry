@@ -16,8 +16,9 @@ public interface LangfuseOtelBuildTimeConfig {
      * Both export targets require {@code quarkus-opentelemetry} and tracing enabled at build time.
      * Setting either {@code quarkus.otel.enabled} or {@code quarkus.otel.traces.enabled} to {@code false}
      * prevents trace export even when Langfuse explicitly opts in.
-     * When trace export is enabled and Quarkus LangChain4j is available, Langfuse supplies defaults
-     * for capturing prompts, completions, tool arguments and tool results.
+     * Both targets request application-wide capture defaults from AI Telemetry when export is enabled.
+     * Core supplies them when Quarkus LangChain4j is available and
+     * {@code quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled} is true.
      */
     @WithDefault("${quarkus.ai-telemetry.otel.enabled}")
     boolean enabled();

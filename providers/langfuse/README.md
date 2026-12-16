@@ -97,7 +97,7 @@ quarkus.ai-telemetry.langfuse.secret-key=sk-lf-...
 | `quarkus.ai-telemetry.langfuse.log-responses` | `boolean` | `false` | Log incoming responses |
 | `quarkus.ai-telemetry.langfuse.pretty-print` | `boolean` | `false` | Pretty-print JSON bodies in logs |
 | `quarkus.ai-telemetry.langfuse.environment` | `String` | `default` | Environment added to each span before filtering when `export-target=ALL` |
-| `quarkus.ai-telemetry.langfuse.otel.enabled` | `boolean` | `${quarkus.ai-telemetry.otel.enabled}` | Enable Langfuse trace export and LangChain4j capture defaults when OpenTelemetry tracing is enabled at build time |
+| `quarkus.ai-telemetry.langfuse.otel.enabled` | `boolean` | `${quarkus.ai-telemetry.otel.enabled}` | Enable Langfuse trace export and request LangChain4j capture defaults when OpenTelemetry tracing is enabled at build time |
 | `quarkus.ai-telemetry.langfuse.otel.export-target` | `String` | `ALL` | Export target (build time): `ALL` (Langfuse + other OTLP backends) or `LANGFUSE_ONLY` |
 | `quarkus.ai-telemetry.langfuse.otel.trace-ingestion-url` | `String` | `<base-url>/api/public/otel/v1/traces` | Override the OTLP trace ingestion endpoint (applies when `export-target=ALL`) |
 | `quarkus.ai-telemetry.langfuse.otel.span-filter` | `String` | `AI_ONLY` | With `export-target=ALL`, keep [AI spans and their ancestors](#ai-span-filtering) or set `ALL` to keep every enriched span |
@@ -276,9 +276,12 @@ Quarkus LangChain4j 2.0.0 writes the legacy `gen_ai.prompt` and `gen_ai.completi
 
 ### Quarkus LangChain4j Integration
 
-When Langfuse configures trace export and Quarkus LangChain4j is available, Langfuse enables [LangChain4j prompt tracing](https://docs.quarkiverse.io/quarkus-langchain4j/dev/observability.html#_configure_langchain4j_prompt_tracing) by default. For either export target, Langfuse supplies defaults that include prompts, completions, tool arguments and tool results in LangChain4j spans.
+Both Langfuse export targets request shared defaults for [LangChain4j prompt tracing](https://docs.quarkiverse.io/quarkus-langchain4j/dev/observability.html#_configure_langchain4j_prompt_tracing). When Quarkus LangChain4j is available, core enables capture of prompts, completions, tool arguments and tool results by default.
 
 These defaults are set at a low priority, so you can override any of them in `application.properties` or via environment variables.
+
+Every exporter receiving these spans can see the captured content.
+Set `quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled=false` at build time to skip automatic capture defaults while keeping export and explicit capture settings in effect.
 
 ### Zero-Config with DevServices
 
@@ -287,7 +290,7 @@ DevServices supplies the Langfuse base URL, public key and secret key automatica
 ### Disabling the Integration
 
 Both export targets inherit `quarkus.ai-telemetry.otel.enabled`. An explicit `quarkus.ai-telemetry.langfuse.otel.enabled` overrides this preference in either direction.
-To disable only Langfuse trace export and its LangChain4j capture defaults, set the following build-time property.
+To disable Langfuse trace export and withdraw its request for capture defaults, set the following build-time property.
 
 ```properties
 quarkus.ai-telemetry.langfuse.otel.enabled=false

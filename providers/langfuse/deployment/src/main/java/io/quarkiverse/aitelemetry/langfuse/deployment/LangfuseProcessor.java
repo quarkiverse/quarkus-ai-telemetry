@@ -7,7 +7,7 @@ import jakarta.inject.Singleton;
 
 import org.jboss.jandex.ClassType;
 
-import io.quarkiverse.aitelemetry.core.deployment.LangChain4jAvailableBuildItem;
+import io.quarkiverse.aitelemetry.core.deployment.LangChain4jTracingDefaultsRequestBuildItem;
 import io.quarkiverse.aitelemetry.core.deployment.OpenTelemetryAvailableBuildItem;
 import io.quarkiverse.aitelemetry.langfuse.api.AsyncLangfuseOperations;
 import io.quarkiverse.aitelemetry.langfuse.api.LangfuseOperations;
@@ -15,7 +15,6 @@ import io.quarkiverse.aitelemetry.langfuse.api.spi.LangfuseApiBuilderFactory;
 import io.quarkiverse.aitelemetry.langfuse.client.QuarkusLangfuseApiBuilderFactory;
 import io.quarkiverse.aitelemetry.langfuse.deployment.config.LangfuseBuildTimeConfig;
 import io.quarkiverse.aitelemetry.langfuse.deployment.config.LangfuseOtelBuildTimeConfig.ExportTarget;
-import io.quarkiverse.aitelemetry.langfuse.langchain4j.LangfuseLangchain4jConfigBuilder;
 import io.quarkiverse.aitelemetry.langfuse.otel.LangfuseOtelConfigBuilder;
 import io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessorCreator;
 import io.quarkiverse.aitelemetry.langfuse.runtime.LangfuseApiCreator;
@@ -136,14 +135,13 @@ class LangfuseProcessor {
     }
 
     @BuildStep
-    void registerLangChain4jTracingDefaults(
+    void requestLangChain4jTracingDefaults(
             LangfuseBuildTimeConfig config,
             Optional<OpenTelemetryAvailableBuildItem> openTelemetry,
-            Optional<LangChain4jAvailableBuildItem> langChain4j,
-            BuildProducer<RunTimeConfigBuilderBuildItem> configBuilders) {
+            BuildProducer<LangChain4jTracingDefaultsRequestBuildItem> requests) {
 
-        if (isLangfuseTracingEnabled(config, openTelemetry) && langChain4j.isPresent()) {
-            configBuilders.produce(new RunTimeConfigBuilderBuildItem(LangfuseLangchain4jConfigBuilder.class));
+        if (isLangfuseTracingEnabled(config, openTelemetry)) {
+            requests.produce(new LangChain4jTracingDefaultsRequestBuildItem());
         }
     }
 

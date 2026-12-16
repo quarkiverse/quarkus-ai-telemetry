@@ -9,7 +9,7 @@ Langfuse-specific context for the `providers/langfuse` provider of Quarkus AI Te
 - A fully generated REST client against the Langfuse OpenAPI spec
 - A higher-level operations API ([`LangfuseOperations`](runtime/src/main/java/io/quarkiverse/aitelemetry/langfuse/api/LangfuseOperations.java) / [`AsyncLangfuseOperations`](runtime/src/main/java/io/quarkiverse/aitelemetry/langfuse/api/AsyncLangfuseOperations.java)) built on Jakarta REST Client and Mutiny
 - Span export to Langfuse when OpenTelemetry tracing and the Langfuse integration are enabled
-- Capture defaults for Quarkus LangChain4j spans when Langfuse tracing is enabled and Quarkus LangChain4j is available
+- Requests for shared Quarkus LangChain4j capture defaults when Langfuse tracing is enabled
 - Dev Services support (automatic Langfuse container provisioning)
 
 ## Module Layout
@@ -86,7 +86,7 @@ The Quarkus build-time processor ([`providers/langfuse/deployment/src/main/java/
   priority `0` so an application-supplied bean of the same type wins
 - Registers the [`LangfuseApiBuilderFactory`](client/src/main/java/io/quarkiverse/aitelemetry/langfuse/api/spi/LangfuseApiBuilderFactory.java) ServiceLoader provider for native image
 - Registers the `LANGFUSE_ONLY` OTLP configuration builder or the `ALL` span processor when `quarkus.ai-telemetry.langfuse.otel.enabled` (inherited from `quarkus.ai-telemetry.otel.enabled` unless explicitly set) is true and core supplies an `OpenTelemetryAvailableBuildItem` with `isTracingEnabled()` true
-- Under the same conditions, registers low-priority defaults for capturing prompts, completions, tool arguments and tool results if core also supplies `LangChain4jAvailableBuildItem`. Application settings override these defaults
+- Under the same conditions, produces one `LangChain4jTracingDefaultsRequestBuildItem`. Core checks LangChain4j availability and `quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled` before supplying low-priority defaults
 
 Quarkus indexes the generated client classes and Jackson mixin as part of the extension runtime JAR.
 

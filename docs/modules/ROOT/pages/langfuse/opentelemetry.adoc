@@ -106,7 +106,7 @@ Quarkus LangChain4j 2.0.0 writes the legacy `gen_ai.prompt` and `gen_ai.completi
 
 == Quarkus LangChain4j Integration
 
-When Langfuse configures trace export and Quarkus LangChain4j is available, Langfuse sets the following https://docs.quarkiverse.io/quarkus-langchain4j/dev/observability.html#_configure_langchain4j_prompt_tracing[LangChain4j prompt tracing] properties to `true` by default for either export target.
+Both Langfuse export targets request capture defaults from core. When Quarkus LangChain4j is available, core sets the following https://docs.quarkiverse.io/quarkus-langchain4j/dev/observability.html#_configure_langchain4j_prompt_tracing[LangChain4j prompt tracing] properties to `true` by default.
 
 * `quarkus.langchain4j.tracing.include-prompt`
 * `quarkus.langchain4j.tracing.include-completion`
@@ -115,6 +115,9 @@ When Langfuse configures trace export and Quarkus LangChain4j is available, Lang
 
 These defaults include prompts, completions, tool arguments and tool results in LangChain4j spans.
 Override any of them in `application.properties` or via environment variables.
+
+Every exporter receiving these spans can see the captured content.
+Set `quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled=false` at build time to skip automatic capture defaults while keeping export and explicit capture settings in effect.
 
 === Example
 
@@ -150,7 +153,7 @@ xref:langfuse/development.adoc#devservices[DevServices] supplies the Langfuse ba
 == Disabling the Integration
 
 Both export targets inherit `quarkus.ai-telemetry.otel.enabled`. An explicit `quarkus.ai-telemetry.langfuse.otel.enabled` overrides this preference in either direction.
-To disable only Langfuse trace export and its LangChain4j capture defaults, set the following build-time property.
+To disable Langfuse trace export and withdraw its request for capture defaults, set the following build-time property.
 
 [source,properties]
 ----

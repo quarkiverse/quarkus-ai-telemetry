@@ -14,8 +14,12 @@ import org.junit.jupiter.params.BeforeParameterizedClassInvocation;
 import org.junit.jupiter.params.Parameter;
 import org.junit.jupiter.params.ParameterizedClass;
 
-import io.quarkiverse.aitelemetry.langfuse.langchain4j.LangfuseLangchain4jConfigSourceFactory;
+import io.quarkiverse.aitelemetry.core.deployment.LangChain4jTracingDefaultsRequestBuildItem;
+import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigBuilder;
+import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory;
 import io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessor;
+import io.quarkus.builder.item.SimpleBuildItem;
+import io.quarkus.deployment.builditem.RunTimeConfigBuilderBuildItem;
 import io.quarkus.test.QuarkusExtensionTest;
 
 @ParameterizedClass(name = "target={0}, global={1}, langfuse={2}")
@@ -55,20 +59,45 @@ abstract class BaseOtelExportTests {
         }
     }
 
-    static void assertCaptureDefaults(boolean isCaptureEnabled) {
-        var config = ConfigProvider.getConfig();
-        assertThat(config.getConfigSources())
-                .extracting(ConfigSource::getName)
-                .filteredOn(name -> name.contains(LangfuseLangchain4jConfigSourceFactory.CONFIG_SOURCE_NAME))
-                .hasSize(isCaptureEnabled ? 1 : 0);
+    static void expectCaptureRegistrations(int expectedRequests, int expectedBuilders) {
+        extensionTest.addBuildChainCustomizer(chain -> chain.addBuildStep(context -> {
+            assertThat(context.consumeMulti(LangChain4jTracingDefaultsRequestBuildItem.class))
+                    .hasSize(expectedRequests);
+            assertThat(context.consumeMulti(RunTimeConfigBuilderBuildItem.class))
+                    .extracting(RunTimeConfigBuilderBuildItem::getBuilderClassName)
+                    .filteredOn(LangChain4jTracingConfigBuilder.class.getName()::equals)
+                    .hasSize(expectedBuilders);
+            context.produce(new CaptureConsumerBuildItem());
+        })
+                .consumes(LangChain4jTracingDefaultsRequestBuildItem.class)
+                .consumes(RunTimeConfigBuilderBuildItem.class)
+                .produces(CaptureConsumerBuildItem.class)
+                .build()
+                .addFinal(CaptureConsumerBuildItem.class));
+    }
 
+    static void assertCaptureSourceCount(int expectedSources) {
+        assertThat(ConfigProvider.getConfig()
+                .getConfigSources())
+                .extracting(ConfigSource::getName)
+                .noneMatch(name -> name.contains("LangfuseLangchain4jConfigSource"))
+                .filteredOn(name -> name.contains(LangChain4jTracingConfigSourceFactory.CONFIG_SOURCE_NAME))
+                .hasSize(expectedSources);
+    }
+
+    static void assertCaptureDefaults(boolean isCaptureEnabled) {
+        assertCaptureSourceCount(isCaptureEnabled ? 1 : 0);
+        var config = ConfigProvider.getConfig();
         assertThat(List.of(
-                LangfuseLangchain4jConfigSourceFactory.LC4J_TRACING_INCLUDE_PROMPT,
-                LangfuseLangchain4jConfigSourceFactory.LC4J_TRACING_INCLUDE_COMPLETION,
-                LangfuseLangchain4jConfigSourceFactory.LC4J_TRACING_INCLUDE_TOOL_ARGUMENTS,
-                LangfuseLangchain4jConfigSourceFactory.LC4J_TRACING_INCLUDE_TOOL_RESULT))
+                LangChain4jTracingConfigSourceFactory.LC4J_TRACING_INCLUDE_PROMPT,
+                LangChain4jTracingConfigSourceFactory.LC4J_TRACING_INCLUDE_COMPLETION,
+                LangChain4jTracingConfigSourceFactory.LC4J_TRACING_INCLUDE_TOOL_ARGUMENTS,
+                LangChain4jTracingConfigSourceFactory.LC4J_TRACING_INCLUDE_TOOL_RESULT))
                 .allSatisfy(key -> assertThat(config.getValue(key, Boolean.class))
                         .as(key)
                         .isEqualTo(isCaptureEnabled));
+    }
+
+    private static final class CaptureConsumerBuildItem extends SimpleBuildItem {
     }
 }
