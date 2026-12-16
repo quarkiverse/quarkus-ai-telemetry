@@ -18,7 +18,9 @@ import io.opentelemetry.api.common.Attributes;
 import io.opentelemetry.api.common.KeyValue;
 import io.opentelemetry.api.common.Value;
 import io.opentelemetry.sdk.common.CompletableResultCode;
+import io.opentelemetry.sdk.trace.SdkTracerProvider;
 import io.opentelemetry.sdk.trace.data.SpanData;
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
 import io.opentelemetry.sdk.trace.export.SpanExporter;
 import io.opentelemetry.semconv.incubating.GenAiIncubatingAttributes;
 import io.quarkiverse.aitelemetry.langfuse.config.LangfuseConfig;
@@ -171,6 +173,59 @@ class LangfuseAttributeEnrichingSpanExporterTests {
         assertThat(enrichedAttributes.get(LangfuseAttributeEnrichingSpanExporter.LANGFUSE_TRACE_OUTPUT))
                 .isEqualTo("""
                         {"role":"assistant","parts":[{"type":"text","content":"Quarkus is a Java framework."}]}""");
+    }
+
+    @Test
+    void preservesWhitespaceInStringInputAndOutputMessages() {
+        var input = """
+                  [ { "role": "user", "parts": [ { "type": "text", "content": "Hello" } ] } ]
+                """;
+        var output = """
+                  [ { "role": "assistant", "parts": [ { "type": "text", "content": "Hi" } ] } ]
+                """;
+        var attributes = Attributes.builder()
+                .put(INPUT_MESSAGES.getKey(), input)
+                .put(OUTPUT_MESSAGES.getKey(), output)
+                .build();
+
+        exportEndedChatSpan(attributes);
+
+        assertThat(captureExportedSpans())
+                .singleElement()
+                .extracting(SpanData::getAttributes)
+                .returns(input, attrs -> attrs.get(LangfuseAttributeEnrichingSpanExporter.LANGFUSE_TRACE_INPUT))
+                .returns(output, attrs -> attrs.get(LangfuseAttributeEnrichingSpanExporter.LANGFUSE_TRACE_OUTPUT));
+    }
+
+    @Test
+    void prefersStructuredSystemInstructionsOverStringInputOnEndedSdkSpan() {
+        var attributes = Attributes.builder()
+                .put(INPUT_MESSAGES.getKey(), """
+                        [ { "role": "user", "parts": [] } ]""")
+                .put(SYSTEM_INSTRUCTIONS, Value.of(textPart("Be concise.")))
+                .build();
+
+        exportEndedChatSpan(attributes);
+
+        assertThat(captureExportedSpans())
+                .singleElement()
+                .extracting(SpanData::getAttributes)
+                .extracting(attrs -> attrs.get(LangfuseAttributeEnrichingSpanExporter.LANGFUSE_TRACE_INPUT))
+                .isEqualTo("""
+                        [{"role":"system","parts":[{"type":"text","content":"Be concise."}]}]""");
+    }
+
+    private void exportEndedChatSpan(Attributes attributes) {
+        when(this.delegate.shutdown()).thenReturn(CompletableResultCode.ofSuccess());
+        try (var provider = SdkTracerProvider.builder()
+                .addSpanProcessor(SimpleSpanProcessor.create(this.exporter))
+                .build()) {
+            provider.get("langfuse-test")
+                    .spanBuilder("chat")
+                    .setAllAttributes(attributes)
+                    .startSpan()
+                    .end();
+        }
     }
 
     private static Value<?> messages(String role, String text) {
