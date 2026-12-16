@@ -10,7 +10,7 @@ Every provider has runtime and deployment modules, any provider-specific helpers
 Providers depend on [core](../core/README.md) for build-time detection of OpenTelemetry and Quarkus LangChain4j.
 Core also resolves GenAI messages and selects AI spans with their ancestors from each export batch.
 Each provider controls its own message rendering, additional matching rules, exporters and capture defaults.
-Providers can adopt shared settings from core. Langfuse still uses its own configuration.
+Providers can adopt shared settings from core. Langfuse inherits the trace export preference (`quarkus.ai-telemetry.otel.enabled`).
 See [Adding a Provider](../docs/modules/ROOT/pages/adding-a-provider.adoc) for dependencies, configuration mappings, build steps and exporter examples.
 
 ## Providers

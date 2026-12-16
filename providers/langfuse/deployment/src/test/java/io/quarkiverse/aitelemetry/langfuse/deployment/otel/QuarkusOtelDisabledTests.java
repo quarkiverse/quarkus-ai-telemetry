@@ -1,24 +1,15 @@
 package io.quarkiverse.aitelemetry.langfuse.deployment.otel;
 
-import org.jboss.shrinkwrap.api.ShrinkWrap;
-import org.jboss.shrinkwrap.api.spec.JavaArchive;
-import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.params.BeforeParameterizedClassInvocation;
+import org.junit.jupiter.params.provider.CsvSource;
 
-import io.quarkus.test.QuarkusExtensionTest;
-
-/**
- * Verifies that when {@code quarkus.otel.enabled} is set to {@code false},
- * the OTel OTLP exporter is not auto-configured to point at Langfuse, even though
- * the {@code quarkus-opentelemetry} extension is present and Langfuse properties are set.
- */
+@CsvSource({
+        "ALL, false, true",
+        "LANGFUSE_ONLY, false, true"
+})
 class QuarkusOtelDisabledTests extends BaseOtelDisabledTests {
-    @RegisterExtension
-    static final QuarkusExtensionTest extensionTest = new QuarkusExtensionTest()
-            .setArchiveProducer(() -> ShrinkWrap.create(JavaArchive.class))
-            .overrideConfigKey("quarkus.ai-telemetry.langfuse.devservices.enabled", "false")
-            .overrideConfigKey("quarkus.otel.enabled", "false")
-            .overrideConfigKey("quarkus.ai-telemetry.langfuse.otel.enabled", "true")
-            .overrideRuntimeConfigKey("quarkus.ai-telemetry.langfuse.base-url", "http://localhost:3000")
-            .overrideRuntimeConfigKey("quarkus.ai-telemetry.langfuse.public-key", "pk-lf-test")
-            .overrideRuntimeConfigKey("quarkus.ai-telemetry.langfuse.secret-key", "sk-lf-test");
+    @BeforeParameterizedClassInvocation
+    static void disableQuarkusOpenTelemetry() {
+        extensionTest.overrideConfigKey("quarkus.otel.enabled", "false");
+    }
 }

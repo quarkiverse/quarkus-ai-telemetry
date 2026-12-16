@@ -49,7 +49,7 @@ A provider can contribute a Dev UI card with a link to its platform's dashboard.
 
 Core defines shared defaults under `quarkus.ai-telemetry.*`. A provider must adopt a setting before it has any effect.
 
-NOTE: Langfuse still uses its xref:langfuse/all-config.adoc[own settings] under `quarkus.ai-telemetry.langfuse.*` and ignores the shared defaults.
+NOTE: Langfuse inherits `quarkus.ai-telemetry.otel.enabled` for xref:langfuse/opentelemetry.adoc[both export targets]. Its Dev Services settings and span filter remain provider-specific.
 
 For settings a provider inherits, an explicit `quarkus.ai-telemetry.<provider>.*` value takes precedence over the shared value.
 If you set neither, the built-in default applies.

@@ -3,7 +3,7 @@
 include::./includes/attributes.adoc[]
 
 The *Core* section lists shared settings under `quarkus.ai-telemetry.*`. Providers must adopt them explicitly.
-Langfuse still uses its xref:langfuse/all-config.adoc[provider-specific settings] and ignores the shared settings.
+Langfuse inherits `quarkus.ai-telemetry.otel.enabled` unless you set `quarkus.ai-telemetry.langfuse.otel.enabled` in the xref:langfuse/all-config.adoc[provider configuration].
 
 For inherited settings, Quarkus uses the provider value first, then the shared value, then the built-in default.
 Dev Services startup, container sharing and trace export are build-time preferences. They cannot override `quarkus.devservices.enabled=false`, `quarkus.otel.enabled=false` or `quarkus.otel.traces.enabled=false`.

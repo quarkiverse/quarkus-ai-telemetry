@@ -149,6 +149,7 @@ xref:langfuse/development.adoc#devservices[DevServices] supplies the Langfuse ba
 
 == Disabling the Integration
 
+Both export targets inherit `quarkus.ai-telemetry.otel.enabled`. An explicit `quarkus.ai-telemetry.langfuse.otel.enabled` overrides this preference in either direction.
 To disable only Langfuse trace export and its LangChain4j capture defaults, set the following build-time property.
 
 [source,properties]

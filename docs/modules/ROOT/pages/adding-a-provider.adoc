@@ -180,7 +180,7 @@ An explicit provider value overrides the expression. Otherwise the expression re
 See xref:all-config.adoc[All Configuration Options] for the defaults.
 
 The examples below adapt the mappings from core's test provider for use in a Quarkus extension.
-Langfuse still uses its own settings, including in the build step above.
+Langfuse uses this pattern for `otel.enabled`. Its Dev Services settings and runtime span filter remain provider-specific.
 
 === Build Time
 

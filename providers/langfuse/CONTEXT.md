@@ -85,7 +85,7 @@ The Quarkus build-time processor ([`providers/langfuse/deployment/src/main/java/
 - Registers synthetic CDI beans for the client and API, each backed by a runtime-module `BeanCreator` and reserved with
   priority `0` so an application-supplied bean of the same type wins
 - Registers the [`LangfuseApiBuilderFactory`](client/src/main/java/io/quarkiverse/aitelemetry/langfuse/api/spi/LangfuseApiBuilderFactory.java) ServiceLoader provider for native image
-- Registers the `LANGFUSE_ONLY` OTLP configuration builder or the `ALL` span processor when `quarkus.ai-telemetry.langfuse.otel.enabled` is true and core supplies an `OpenTelemetryAvailableBuildItem` with `isTracingEnabled()` true
+- Registers the `LANGFUSE_ONLY` OTLP configuration builder or the `ALL` span processor when `quarkus.ai-telemetry.langfuse.otel.enabled` (inherited from `quarkus.ai-telemetry.otel.enabled` unless explicitly set) is true and core supplies an `OpenTelemetryAvailableBuildItem` with `isTracingEnabled()` true
 - Under the same conditions, registers low-priority defaults for capturing prompts, completions, tool arguments and tool results if core also supplies `LangChain4jAvailableBuildItem`. Application settings override these defaults
 
 Quarkus indexes the generated client classes and Jackson mixin as part of the extension runtime JAR.

@@ -49,7 +49,7 @@ At runtime, `GenAiMessageAttributes` resolves input and output from the original
 Core maps `quarkus.ai-telemetry.*` without requiring credentials, a provider or either optional integration.
 Providers [inherit individual defaults](docs/modules/ROOT/pages/adding-a-provider.adoc) through same-phase property expressions.
 An explicit provider value wins over a shared value, which in turn wins over the built-in default.
-The example provider in the core tests demonstrates inheritance. Langfuse still uses its own settings.
+Langfuse inherits `quarkus.ai-telemetry.otel.enabled` for both export targets. Its Dev Services settings and runtime span filter remain provider-specific.
 
 - At build time, `AiTelemetryBuildTimeConfig` supplies Dev Services enablement and sharing and the OpenTelemetry export preference. Quarkus can still disable Dev Services or tracing independently.
 - At runtime, `AiTelemetryConfig` supplies the span filter. Providers own filtering and export.

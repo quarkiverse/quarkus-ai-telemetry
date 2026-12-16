@@ -955,9 +955,9 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-Whether to configure trace export to Langfuse when `quarkus-opentelemetry` is installed and tracing is enabled at build time. If Quarkus LangChain4j is also available, enabling this integration supplies defaults for capturing prompts, completions, tool arguments and tool results.
+Whether to configure trace export to Langfuse. Inherits `quarkus.ai-telemetry.otel.enabled` unless explicitly set to `true` or `false` for Langfuse.
 
-Defaults to the value of `quarkus.otel.enabled`, falling back to `true` if that property is not set.
+Both export targets require `quarkus-opentelemetry` and tracing enabled at build time. Setting either `quarkus.otel.enabled` or `quarkus.otel.traces.enabled` to `false` prevents trace export even when Langfuse explicitly opts in. When trace export is enabled and Quarkus LangChain4j is available, Langfuse supplies defaults for capturing prompts, completions, tool arguments and tool results.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -968,7 +968,7 @@ Environment variable: `+++QUARKUS_AI_TELEMETRY_LANGFUSE_OTEL_ENABLED+++`
 endif::add-copy-button-to-env-var[]
 --
 |boolean
-|`+++${quarkus.otel.enabled:true}+++`
+|`+++${quarkus.ai-telemetry.otel.enabled}+++`
 
 a|icon:lock[title=Fixed at build time] [[quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-otel-export-target]] [.property-path]##link:#quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-otel-export-target[`+++quarkus.ai-telemetry.langfuse.otel.export-target+++`]##
 ifdef::add-copy-button-to-config-props[]

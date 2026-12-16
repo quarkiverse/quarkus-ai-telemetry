@@ -2,49 +2,42 @@ package io.quarkiverse.aitelemetry.langfuse.deployment.otel;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import jakarta.enterprise.inject.Instance;
-import jakarta.inject.Inject;
-
 import org.eclipse.microprofile.config.ConfigProvider;
-import org.jboss.shrinkwrap.api.ShrinkWrap;
-import org.jboss.shrinkwrap.api.spec.JavaArchive;
+import org.eclipse.microprofile.config.spi.ConfigSource;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.params.BeforeParameterizedClassInvocation;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import io.quarkiverse.aitelemetry.langfuse.otel.LangfuseOtelConfigSourceFactory;
-import io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessor;
-import io.quarkus.test.QuarkusExtensionTest;
 
-/**
- * Verifies that when {@code quarkus.ai-telemetry.langfuse.otel.enabled} is set to {@code false},
- * the OTel OTLP exporter is not auto-configured to point at Langfuse, even though
- * the {@code quarkus-opentelemetry} extension is present and Langfuse properties are set.
- */
-public class OtelExportAllTests {
-    @RegisterExtension
-    static final QuarkusExtensionTest extensionTest = new QuarkusExtensionTest()
-            .setArchiveProducer(() -> ShrinkWrap.create(JavaArchive.class))
-            .overrideConfigKey("quarkus.ai-telemetry.langfuse.devservices.enabled", "false")
-            .overrideRuntimeConfigKey("quarkus.ai-telemetry.langfuse.base-url", "http://localhost:3000")
-            .overrideRuntimeConfigKey("quarkus.ai-telemetry.langfuse.public-key", "pk-lf-test")
-            .overrideRuntimeConfigKey("quarkus.ai-telemetry.langfuse.secret-key", "sk-lf-test");
+@CsvSource({
+        "unset, unset, unset",
+        "ALL, unset, unset",
+        "ALL, true, unset",
+        "ALL, false, true"
+})
+class OtelExportAllTests extends BaseOtelExportTests {
+    private static final String APPLICATION_ENDPOINT = "http://localhost:14317";
 
-    @Inject
-    Instance<LangfuseSpanProcessor> spanProcessorInstance;
-
-    @Test
-    void otelConfigAutoSet() {
-        var config = ConfigProvider.getConfig();
-
-        assertThat(config.getValue(LangfuseOtelConfigSourceFactory.OTEL_ENDPOINT_KEY, String.class))
-                .as("OTel endpoint should be auto-configured to Langfuse")
-                .isIn("http://localhost:4317/", "http://localhost:4318/");
+    @BeforeParameterizedClassInvocation
+    static void configureApplicationEndpoint() {
+        extensionTest.overrideRuntimeConfigKey(LangfuseOtelConfigSourceFactory.OTEL_ENDPOINT_KEY, APPLICATION_ENDPOINT);
     }
 
     @Test
-    void langfuseSpanProcessor() {
-        assertThat(this.spanProcessorInstance.isResolvable())
-                .as("LangfuseSpanProcessor should be present")
+    void registersLangfuseSpanProcessorAlongsideApplicationExporter() {
+        var config = ConfigProvider.getConfig();
+        assertThat(spanProcessorInstance.isResolvable())
                 .isTrue();
+        assertThat(config.getValue(LangfuseOtelConfigSourceFactory.OTEL_ENDPOINT_KEY, String.class))
+                .isEqualTo(APPLICATION_ENDPOINT);
+        assertThat(config.getConfigSources())
+                .extracting(ConfigSource::getName)
+                .noneMatch(name -> name.contains(LangfuseOtelConfigSourceFactory.CONFIG_SOURCE_NAME));
+    }
+
+    @Test
+    void suppliesLangChain4jCaptureDefaults() {
+        assertCaptureDefaults(true);
     }
 }

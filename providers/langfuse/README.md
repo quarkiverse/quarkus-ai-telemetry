@@ -97,7 +97,7 @@ quarkus.ai-telemetry.langfuse.secret-key=sk-lf-...
 | `quarkus.ai-telemetry.langfuse.log-responses` | `boolean` | `false` | Log incoming responses |
 | `quarkus.ai-telemetry.langfuse.pretty-print` | `boolean` | `false` | Pretty-print JSON bodies in logs |
 | `quarkus.ai-telemetry.langfuse.environment` | `String` | `default` | Environment added to each span before filtering when `export-target=ALL` |
-| `quarkus.ai-telemetry.langfuse.otel.enabled` | `boolean` | `${quarkus.otel.enabled:true}` | Enable Langfuse trace export and LangChain4j capture defaults when OpenTelemetry tracing is enabled at build time |
+| `quarkus.ai-telemetry.langfuse.otel.enabled` | `boolean` | `${quarkus.ai-telemetry.otel.enabled}` | Enable Langfuse trace export and LangChain4j capture defaults when OpenTelemetry tracing is enabled at build time |
 | `quarkus.ai-telemetry.langfuse.otel.export-target` | `String` | `ALL` | Export target (build time): `ALL` (Langfuse + other OTLP backends) or `LANGFUSE_ONLY` |
 | `quarkus.ai-telemetry.langfuse.otel.trace-ingestion-url` | `String` | `<base-url>/api/public/otel/v1/traces` | Override the OTLP trace ingestion endpoint (applies when `export-target=ALL`) |
 | `quarkus.ai-telemetry.langfuse.otel.span-filter` | `String` | `AI_ONLY` | With `export-target=ALL`, keep [AI spans and their ancestors](#ai-span-filtering) or set `ALL` to keep every enriched span |
@@ -286,6 +286,7 @@ DevServices supplies the Langfuse base URL, public key and secret key automatica
 
 ### Disabling the Integration
 
+Both export targets inherit `quarkus.ai-telemetry.otel.enabled`. An explicit `quarkus.ai-telemetry.langfuse.otel.enabled` overrides this preference in either direction.
 To disable only Langfuse trace export and its LangChain4j capture defaults, set the following build-time property.
 
 ```properties
