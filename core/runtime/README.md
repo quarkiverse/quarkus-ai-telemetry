@@ -11,3 +11,8 @@ Providers that use OpenTelemetry can pass the original span attributes to
 [`GenAiMessageAttributes`](src/main/java/io/quarkiverse/aitelemetry/core/otel/GenAiMessageAttributes.java).
 `resolveInput` and `resolveOutput` return `Optional<Value<?>>` independently. Each provider decides how
 to render structured values and strings.
+
+[`AiSpanFilter`](src/main/java/io/quarkiverse/aitelemetry/core/otel/AiSpanFilter.java) selects spans with
+a `gen_ai.*` attribute other than `gen_ai.conversation.id`. Providers can pass an additional predicate to
+`filterWithAncestors` to include their own matches. Both overloads include ancestors from the same trace
+and batch, returning each selected span once in batch order.

@@ -22,7 +22,7 @@ The project was renamed from `quarkus-langfuse` to `quarkus-ai-telemetry` in [#1
 quarkus-ai-telemetry-parent/
 ├── bom                              # quarkus-ai-telemetry-bom (parentless; manages the runtime and deployment artifacts)
 ├── core/                            # quarkus-ai-telemetry-core-parent
-│   ├── runtime                      # quarkus-ai-telemetry-core (extension metadata and GenAI message handling)
+│   ├── runtime                      # quarkus-ai-telemetry-core (extension metadata, GenAI message handling and AI span filtering)
 │   └── deployment                   # quarkus-ai-telemetry-core-deployment (shared detection)
 ├── providers/                       # quarkus-ai-telemetry-providers-parent
 │   └── <provider>/                  # quarkus-ai-telemetry-<provider>-parent (today: langfuse)
