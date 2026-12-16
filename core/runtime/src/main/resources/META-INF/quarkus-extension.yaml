@@ -1,6 +1,6 @@
 name: Quarkus AI Telemetry - Core
 artifact: ${project.groupId}:${project.artifactId}:${project.version}
-description: Shared integration detection, GenAI message handling and AI span filtering for Quarkus AI Telemetry providers.
+description: Shared configuration defaults, build-time integration detection, GenAI message handling and AI span filtering for Quarkus AI Telemetry providers.
 metadata:
   unlisted: true
   scm:

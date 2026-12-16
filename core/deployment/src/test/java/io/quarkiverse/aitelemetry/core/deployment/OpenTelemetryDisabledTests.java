@@ -14,10 +14,14 @@ class OpenTelemetryDisabledTests extends BaseAiTelemetryTests {
             .isEmpty())
             .addBuildChainCustomizer(chain -> registerLangChain4jConsumer(chain, marker -> assertThat(marker)
                     .isPresent()))
+            .overrideConfigKey("quarkus.ai-telemetry.otel.enabled", "true")
             .overrideConfigKey("quarkus.otel.enabled", "false");
 
     @Test
-    void detectsOnlyLangChain4jWhenOpenTelemetryIsGloballyDisabled() {
+    void detectsOnlyLangChain4jWhenQuarkusDisablesOpenTelemetry() {
+        assertThat(ConfigProvider.getConfig()
+                .getValue("quarkus.ai-telemetry.otel.enabled", Boolean.class))
+                .isTrue();
         assertThat(ConfigProvider.getConfig()
                 .getValue("quarkus.otel.enabled", Boolean.class))
                 .isFalse();
