@@ -64,8 +64,9 @@ The application need not declare any AI services. The marker is independent of O
 
 === Example from Langfuse
 
-Both Langfuse exporter steps use `isLangfuseTracingEnabled` to check the provider switch and the build-time tracing flag.
-The step that requests capture defaults uses the same check. Core handles LangChain4j detection.
+Langfuse inherits the shared preference through `@WithDefault("${quarkus.ai-telemetry.otel.enabled}")` on its build-time `otel().enabled()` setting.
+Use the resolved provider value directly. Checking the shared preference again would block an explicit provider opt-in.
+Both Langfuse exporter steps and the single request step use the same check for provider enablement and OpenTelemetry tracing.
 
 [source,java]
 ----
@@ -88,9 +89,8 @@ private static boolean isLangfuseTracingEnabled(LangfuseBuildTimeConfig config,
 }
 ----
 
-Without Quarkus LangChain4j, Langfuse can still export spans.
-With the marker present, core supplies the requested defaults unless the application disables automatic capture.
-See xref:langfuse/opentelemetry.adoc[Langfuse OpenTelemetry integration] for the settings.
+Leave LangChain4j detection to core so the provider can export spans without Quarkus LangChain4j.
+See <<capture-defaults,Application-Wide LangChain4j Capture Defaults>> for how core handles requests.
 
 == Use Core in an OpenTelemetry Exporter
 
@@ -240,11 +240,12 @@ public interface ExampleConfig {
 Honor `quarkus.otel.sdk.disabled` at runtime. When exporting, use `otel().spanFilter()` to select AI spans and their ancestors (`AI_ONLY`) or all spans (`ALL`).
 See the xref:index.adoc#shared-defaults[example application properties] for both phases.
 
+[#capture-defaults]
 === Application-Wide LangChain4j Capture Defaults
 
-To use core's capture defaults, produce one `LangChain4jTracingDefaultsRequestBuildItem` from a build step when your provider enables trace export.
-Core collects all requests and registers a single runtime configuration builder when Quarkus LangChain4j is present, OpenTelemetry tracing is enabled and the application allows capture defaults.
-The preference applies to the whole application, so omit a provider-specific override.
+Produce one `LangChain4jTracingDefaultsRequestBuildItem` per active provider, regardless of the export target.
+Core collects all requests. With at least one request, it registers a single runtime configuration builder when Quarkus LangChain4j is present, OpenTelemetry tracing is enabled and the application allows capture defaults.
+Leave the following build-time switch to core. Do not register a separate capture source or add a provider-specific capture switch.
 
 [source,properties]
 ----
@@ -254,6 +255,7 @@ quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled=false
 With this opt-out, core skips defaults for prompts, completions, tool arguments and tool results.
 Trace export and explicit Quarkus LangChain4j capture settings remain unchanged.
 When the preference is enabled (the default), application settings take precedence over each default.
+See xref:langfuse/opentelemetry.adoc#langchain4j-capture[which data other exporters can see].
 
 == Integration Tests
 

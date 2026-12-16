@@ -20,4 +20,4 @@ The Langfuse v4 OpenAPI spec uses the `const` keyword (an OpenAPI 3.1 feature) w
 
 == Migrating from quarkus-langfuse
 
-Releases up to 0.10.0 were published as `io.quarkiverse.langfuse:quarkus-langfuse`. Run `quarkus update` to migrate automatically, or see xref:langfuse/migrating-from-quarkus-langfuse.adoc[Migrating from quarkus-langfuse 0.10.0 and Earlier].
+Releases up to 0.10.0 were published as `io.quarkiverse.langfuse:quarkus-langfuse`. See xref:langfuse/migrating-from-quarkus-langfuse.adoc[Migrating Langfuse Applications] for the legacy `quarkus update` path and the LangChain4j class changes that also affect existing AI Telemetry projects.

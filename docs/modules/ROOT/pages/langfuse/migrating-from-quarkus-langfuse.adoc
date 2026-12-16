@@ -1,10 +1,40 @@
-= Migrating from quarkus-langfuse 0.10.0 and Earlier
+= Migrating Langfuse Applications
 
 include::../includes/attributes.adoc[]
 
 Releases up to 0.10.0 were published as `io.quarkiverse.langfuse:quarkus-langfuse`, with the `quarkus.langfuse.*` configuration prefix and the `com.langfuse.*` and `io.quarkiverse.langfuse` Java packages. The extension is now published as `io.quarkiverse.aitelemetry:quarkus-ai-telemetry-langfuse`.
 
-== Using `quarkus update` (Recommended)
+If you already use `quarkus-ai-telemetry-langfuse`, keep your dependency coordinates.
+If you reference the <<langchain4j-types,LangChain4j configuration classes>> or their logging categories, <<_running_the_openrewrite_recipe_directly_fallback,run the recipe directly>> or migrate them by hand.
+
+[#langchain4j-types]
+== LangChain4j Configuration Classes
+
+Core now supplies the xref:langfuse/opentelemetry.adoc#langchain4j-capture[application-wide capture defaults].
+Keep your `quarkus.langchain4j.*` settings. If you reference either removed class directly, update your imports and recompile.
+There are no compatibility wrappers.
+
+The OpenRewrite recipe moves both classes from `io.quarkiverse.langfuse.runtime.langchain4j` (legacy) or `io.quarkiverse.aitelemetry.langfuse.langchain4j` (AI Telemetry) to `io.quarkiverse.aitelemetry.core.langchain4j`.
+For a manual migration, apply the same changes to Java and Kotlin imports, static imports and fully qualified references.
+
+[cols="1,1",options="header"]
+|===
+| Previous class | Core class
+| `LangfuseLangchain4jConfigBuilder` | `LangChain4jTracingConfigBuilder`
+| `LangfuseLangchain4jConfigSourceFactory` | `LangChain4jTracingConfigSourceFactory`
+|===
+
+The recipe also updates package and class logging categories. The following example shows the new package category at debug level.
+
+[source,properties]
+----
+quarkus.log.category."io.quarkiverse.aitelemetry.core.langchain4j".level=DEBUG
+----
+
+Keep your existing log level. If you check configuration diagnostics by name, change `LangfuseLangchain4jConfigSource` to `LangChain4jTracingConfigSource` manually.
+
+[#_using_quarkus_update_recommended]
+== Using `quarkus update` for Legacy Dependencies
 
 `quarkus update` is the recommended way to migrate projects that currently depend on `io.quarkiverse.langfuse:quarkus-langfuse`. When you run `quarkus update`, Quarkus detects the extension upgrade in the extension registry and automatically runs an https://docs.openrewrite.org[OpenRewrite] migration recipe (`io.quarkiverse.aitelemetry.migration.MigrateFromQuarkusLangfuse`) that updates Maven or Gradle dependencies, configuration keys, environment variables in repository files, and Java and Kotlin sources.
 
@@ -14,6 +44,8 @@ Releases up to 0.10.0 were published as `io.quarkiverse.langfuse:quarkus-langfus
 * Your project imports a Quarkus platform BOM.
 
 A project still on Quarkus 3 (extension version 0.9.x or earlier) receives both the Quarkus 4 platform upgrade and the extension migration in the same `quarkus update` run.
+
+Check the result for references to the removed classes. If the bundled recipe predates the move to core, <<_running_the_openrewrite_recipe_directly_fallback,run the updated recipe directly>> or apply the moves by hand.
 
 === CLI
 
@@ -40,22 +72,25 @@ quarkus update
 
 Releases of `io.quarkiverse.langfuse:quarkus-langfuse` from 0.11.1 onward are published as a legacy bridge extension. The bridge exists solely so `quarkus update` and the extension registry can detect an upgrade path from the old coordinates and invoke the migration recipe. It contains no runtime logic of its own and delegates to `quarkus-ai-telemetry-langfuse`. If a project depends on the bridge directly (for example, after a Dependabot or Renovate dependency update), every build logs a warning (`io.quarkiverse.langfuse:quarkus-langfuse has moved to io.quarkiverse.aitelemetry:quarkus-ai-telemetry-langfuse...`). The bridge dependency should be replaced by `io.quarkiverse.aitelemetry:quarkus-ai-telemetry-langfuse` by running the OpenRewrite recipe.
 
-== Running the OpenRewrite recipe directly (Fallback)
+[#_running_the_openrewrite_recipe_directly_fallback]
+== Running the OpenRewrite Recipe Directly
 
-Run the recipe directly with the OpenRewrite build plugin if:
+Use the OpenRewrite build plugin directly in the following cases.
 
+* The project already uses `io.quarkiverse.aitelemetry:quarkus-ai-telemetry-langfuse` and references the former LangChain4j classes or logging categories. The legacy `quarkus update` migration does not run for these coordinates.
 * The project was already updated to a bridge version of `io.quarkiverse.langfuse:quarkus-langfuse` (such as via a Dependabot or Renovate pull request).
 * The project does not import a Quarkus platform BOM.
 * `quarkus update` is not an option in your build environment.
 
 Commit or stash your changes first, so the diff only holds what the recipe did.
+Replace `<version>` in the examples with the target AI Telemetry version. For the LangChain4j moves, use a version that includes the core capture classes and the updated recipe.
 
 === Maven
 
-[source,shell,subs=attributes+]
+[source,shell]
 ----
 mvn org.openrewrite.maven:rewrite-maven-plugin:6.46.1:run \
-  -Drewrite.recipeArtifactCoordinates=io.quarkiverse.aitelemetry:quarkus-ai-telemetry-migration:{project-version} \
+  -Drewrite.recipeArtifactCoordinates='io.quarkiverse.aitelemetry:quarkus-ai-telemetry-migration:<version>' \
   -Drewrite.activeRecipes=io.quarkiverse.aitelemetry.migration.MigrateFromQuarkusLangfuse
 ----
 
@@ -63,7 +98,7 @@ mvn org.openrewrite.maven:rewrite-maven-plugin:6.46.1:run \
 
 Save the following as `rewrite.gradle` outside the project:
 
-[source,groovy,subs=attributes+]
+[source,groovy]
 ----
 initscript {
     repositories {
@@ -77,7 +112,7 @@ initscript {
 rootProject {
     plugins.apply(org.openrewrite.gradle.RewritePlugin)
     dependencies {
-        rewrite("io.quarkiverse.aitelemetry:quarkus-ai-telemetry-migration:{project-version}")
+        rewrite("io.quarkiverse.aitelemetry:quarkus-ai-telemetry-migration:<version>")
     }
     rewrite {
         activeRecipe("io.quarkiverse.aitelemetry.migration.MigrateFromQuarkusLangfuse")
@@ -106,7 +141,7 @@ The plugin versions (`rewrite-maven-plugin` 6.46.1 and `rewrite-gradle-plugin` 7
 * *Dependencies and BOM.* `quarkus-langfuse` and `quarkus-langfuse-deployment` become `quarkus-ai-telemetry-langfuse` and `quarkus-ai-telemetry-langfuse-deployment`, and `io.quarkiverse.aitelemetry:quarkus-ai-telemetry-bom` is imported after your other BOMs. The migrated dependencies carry no version, because the BOM manages it. Version properties and variables that only the old dependencies used are removed.
 * *Configuration keys.* `quarkus.langfuse.*` becomes `quarkus.ai-telemetry.langfuse.*` in `application*.properties`, `application*.yml`, `application*.yaml` (profile files and `%profile.` keys included) and `META-INF/microprofile-config.properties`. `${quarkus.langfuse.*}` references in values and `quarkus.log.category."io.quarkiverse.langfuse..."` entries are updated too. Flat `quarkus.langfuse.*` keys in the `data` of ConfigMaps under `src/main/kubernetes` are renamed as well.
 * *Environment variables.* `QUARKUS_LANGFUSE_*` becomes `QUARKUS_AI_TELEMETRY_LANGFUSE_*` in `.env` files, Docker Compose files, `src/main/kubernetes` and `src/main/docker`.
-* *Java and Kotlin packages.* The LangChain4j capture classes and their logging categories move to `io.quarkiverse.aitelemetry.core.langchain4j`. The remaining `io.quarkiverse.langfuse` packages, `com.langfuse.api` and `com.langfuse.testcontainers` move to `io.quarkiverse.aitelemetry.langfuse...`.
+* *Java and Kotlin packages.* The <<langchain4j-types,LangChain4j configuration classes and logging categories>> move to core. The remaining `io.quarkiverse.langfuse` packages, `com.langfuse.api` and `com.langfuse.testcontainers` move to `io.quarkiverse.aitelemetry.langfuse...`.
 * *Quoted text in Java and Kotlin.* Package names and `quarkus.langfuse` config keys inside string literals, for example `@ConfigProperty(name = "quarkus.langfuse.base-url")`, are renamed too.
 
 == After the run
@@ -126,7 +161,7 @@ The recipe does not change the following. Update them by hand.
 
 == Migrating by hand
 
-Follow these steps if you cannot use the recipe. They match the recipe's steps one for one.
+Apply the <<langchain4j-types,LangChain4j class and logging changes>> first. If you already use AI Telemetry coordinates, you can skip the remaining legacy migration steps.
 
 . Replace the `io.quarkiverse.langfuse:quarkus-langfuse` dependency with `io.quarkiverse.aitelemetry:quarkus-ai-telemetry-langfuse` (and `quarkus-langfuse-deployment` with `quarkus-ai-telemetry-langfuse-deployment`), and import `io.quarkiverse.aitelemetry:quarkus-ai-telemetry-bom` so the version is managed.
 . Rename every `quarkus.langfuse.*` key to `quarkus.ai-telemetry.langfuse.*`, including `%profile.` keys and `${...}` references in values.
@@ -136,7 +171,6 @@ Follow these steps if you cannot use the recipe. They match the recipe's steps o
 ** `com.langfuse.api` → `io.quarkiverse.aitelemetry.langfuse.api`
 ** `com.langfuse.testcontainers` → `io.quarkiverse.aitelemetry.langfuse.testcontainers`
 ** `io.quarkiverse.langfuse.runtime.otel` and `.jackson` → `io.quarkiverse.aitelemetry.langfuse.otel` and `.jackson`
-** `io.quarkiverse.langfuse.runtime.langchain4j` and `io.quarkiverse.aitelemetry.langfuse.langchain4j` → `io.quarkiverse.aitelemetry.core.langchain4j`. Rename `LangfuseLangchain4jConfigBuilder` to `LangChain4jTracingConfigBuilder` and `LangfuseLangchain4jConfigSourceFactory` to `LangChain4jTracingConfigSourceFactory` in imports, references and logging categories. Recompile after changing these types.
 ** `io.quarkiverse.langfuse` → `io.quarkiverse.aitelemetry.langfuse`
 . Update config keys and package names inside string literals in Java and Kotlin sources.
 

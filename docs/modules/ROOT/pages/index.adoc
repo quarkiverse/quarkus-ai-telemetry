@@ -36,7 +36,7 @@ OpenTelemetry export::
 With OpenTelemetry tracing enabled, a provider can export AI spans that follow the https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/[OpenTelemetry GenAI semantic conventions] (`gen_ai.*` attributes). See xref:langfuse/opentelemetry.adoc[the Langfuse OpenTelemetry integration] for an example.
 
 Quarkus LangChain4j integration::
-When Quarkus LangChain4j is available, providers can request application-wide capture defaults from core.
+Providers can export spans without Quarkus LangChain4j. When it is present, core can supply xref:langfuse/opentelemetry.adoc#langchain4j-capture[application-wide capture defaults] at a provider's request.
 
 DevServices::
 In dev and test mode, a provider can start a local instance of its platform and configure the extension to use it, so no manual setup is required.
@@ -49,10 +49,35 @@ A provider can contribute a Dev UI card with a link to its platform's dashboard.
 
 Core defines shared defaults under `quarkus.ai-telemetry.*`. A provider must adopt a setting before it has any effect.
 
-NOTE: Langfuse inherits `quarkus.ai-telemetry.otel.enabled` for xref:langfuse/opentelemetry.adoc[both export targets]. Its Dev Services settings and span filter remain provider-specific.
-
 For settings a provider inherits, an explicit `quarkus.ai-telemetry.<provider>.*` value takes precedence over the shared value.
 If you set neither, the built-in default applies.
+
+=== Trace Export
+
+Langfuse inherits `quarkus.ai-telemetry.otel.enabled` for xref:langfuse/opentelemetry.adoc[both export targets], `ALL` and `LANGFUSE_ONLY`.
+The shared preference defaults to `${quarkus.otel.enabled:true}`.
+
+[source,properties]
+----
+# Disable trace export by default for participating AI Telemetry providers.
+quarkus.ai-telemetry.otel.enabled=false
+----
+
+[source,properties]
+----
+# Enable Langfuse explicitly when the global preference is off.
+quarkus.ai-telemetry.otel.enabled=false
+quarkus.ai-telemetry.langfuse.otel.enabled=true
+----
+
+Both settings take effect at build time and require OpenTelemetry tracing for export.
+Enabling Langfuse also requests capture defaults, even when the shared export preference is off.
+
+WARNING: Prompts, completions, tool arguments and tool results may be visible to every exporter receiving those spans. See xref:langfuse/opentelemetry.adoc#langchain4j-capture[how to control capture independently of export].
+
+=== Dev Services and Span Filtering
+
+Langfuse still uses its own Dev Services settings and runtime span filter.
 The following examples illustrate inheritance with `example`, a test-only provider.
 
 At build time, disable Dev Services by default for participating providers and allow the example provider to start its service in dev and test modes.
@@ -94,10 +119,10 @@ Import the `quarkus-ai-telemetry-bom` to manage the versions of every provider a
 </dependencyManagement>
 ----
 
-Your provider brings in core transitively. Existing applications need no dependency or configuration changes.
+Your provider brings in core transitively.
 See the provider's documentation for installation, configuration and usage, for example xref:langfuse/index.adoc#_installation[Langfuse].
 
-NOTE: Releases up to 0.10.0 were published as `io.quarkiverse.langfuse:quarkus-langfuse`. Run `quarkus update` to migrate automatically, or see xref:langfuse/migrating-from-quarkus-langfuse.adoc[Migrating from quarkus-langfuse] for details.
+NOTE: See the xref:langfuse/migrating-from-quarkus-langfuse.adoc[migration guide] if you use the legacy `quarkus-langfuse` dependency or reference Langfuse's former LangChain4j configuration classes.
 
 == Contributing a Provider
 

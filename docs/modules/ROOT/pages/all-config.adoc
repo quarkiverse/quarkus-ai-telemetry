@@ -3,13 +3,16 @@
 include::./includes/attributes.adoc[]
 
 The *Core* section lists shared settings under `quarkus.ai-telemetry.*`. Providers must adopt them explicitly.
-Langfuse inherits `quarkus.ai-telemetry.otel.enabled` unless you set `quarkus.ai-telemetry.langfuse.otel.enabled` in the xref:langfuse/all-config.adoc[provider configuration].
+Langfuse inherits `quarkus.ai-telemetry.otel.enabled` for both export targets unless you set `quarkus.ai-telemetry.langfuse.otel.enabled` in the xref:langfuse/all-config.adoc[provider configuration].
+Its Dev Services settings and runtime span filter remain provider-specific.
 
 For inherited settings, Quarkus uses the provider value first, then the shared value, then the built-in default.
 Dev Services startup, container sharing and trace export are build-time preferences. They cannot override `quarkus.devservices.enabled=false`, `quarkus.otel.enabled=false` or `quarkus.otel.traces.enabled=false`.
-The span filter applies at runtime. See the xref:index.adoc#shared-defaults[example provider overrides].
+At runtime, `quarkus.otel.sdk.disabled=true` stops SDK export without changing the capture defaults registered at build time.
+See the xref:index.adoc#shared-defaults[example provider overrides].
 
 The build-time switch `quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled=false` prevents core from supplying capture defaults requested by participating providers.
-It has no provider override and leaves explicit Quarkus LangChain4j capture settings in effect.
+It has no provider override and leaves export and explicit Quarkus LangChain4j capture settings in effect.
+See xref:langfuse/opentelemetry.adoc#langchain4j-capture[the four capture settings and their visibility to exporters].
 
 include::./includes/quarkus-all-config.adoc[leveloffset=+1, opts=optional]

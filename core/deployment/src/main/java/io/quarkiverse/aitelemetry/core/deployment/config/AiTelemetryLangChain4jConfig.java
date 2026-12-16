@@ -19,9 +19,13 @@ public interface AiTelemetryLangChain4jConfig {
     @ConfigGroup
     interface TracingConfig {
         /**
-         * Whether AI Telemetry should supply defaults for capturing prompts, completions,
-         * tool arguments and tool results when Quarkus LangChain4j is present and tracing
-         * is enabled. Explicit Quarkus LangChain4j capture settings take precedence.
+         * Whether core should enable capture by default when at least one provider requests it,
+         * Quarkus LangChain4j is present and OpenTelemetry tracing is enabled.
+         * Prompts, completions, tool arguments and tool results may be visible to every exporter
+         * receiving those spans.
+         * <p>
+         * This switch applies to all providers. Disabling it leaves trace export and explicit
+         * Quarkus LangChain4j capture settings unchanged. Each explicit setting overrides its default.
          */
         @WithDefault("true")
         boolean defaultsEnabled();

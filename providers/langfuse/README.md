@@ -45,15 +45,15 @@ The **0.10.0 and later** releases of the extension require **Java 21 or later**,
 
 The Langfuse v4 OpenAPI spec uses the `const` keyword (an OpenAPI 3.1 feature) while declaring version 3.0.1. The `openapi-generator-maven-plugin` cannot validate the spec with this incompatibility, so `skipValidateSpec` is set to `true` in the `quarkus-ai-telemetry-langfuse-client` module's POM (`providers/langfuse/client/pom.xml`). This does not affect code generation -- only the upfront validation check is bypassed. This is tracked upstream as [openapi-generator#10445](https://github.com/OpenAPITools/openapi-generator/issues/10445).
 
-### Migrating from `quarkus-langfuse`
+### Migrating Langfuse Applications
 
-Releases up to 0.10.0 were published as `io.quarkiverse.langfuse:quarkus-langfuse`, with the `quarkus.langfuse.*` configuration prefix and the `com.langfuse.*` and `io.quarkiverse.langfuse` Java packages. Running `quarkus update` migrates dependencies, configuration, environment variables in repository files and Java and Kotlin sources in one run using OpenRewrite. See [Migrating from quarkus-langfuse](https://docs.quarkiverse.io/quarkus-ai-telemetry/dev/langfuse/migrating-from-quarkus-langfuse.html) for details, fallback commands, limits and manual steps.
+Releases up to 0.10.0 were published as `io.quarkiverse.langfuse:quarkus-langfuse`. Use `quarkus update` for this legacy dependency. If you already use AI Telemetry and reference the former Langfuse LangChain4j configuration classes, [migrate those references to core](../../migration/README.md#langchain4j-configuration-classes) and recompile. See [Migrating Langfuse Applications](https://docs.quarkiverse.io/quarkus-ai-telemetry/dev/langfuse/migrating-from-quarkus-langfuse.html) for OpenRewrite commands and manual steps.
 
 The extension capability is now `io.quarkiverse.aitelemetry.langfuse`. The extension still provides the old `io.quarkiverse.langfuse` capability for compatibility, but it is deprecated and will be removed in a future release.
 
 ## Installation
 
-Add the Langfuse extension to your project. It brings in [core](../../core/README.md) transitively, so existing applications need no dependency or configuration changes.
+Add the Langfuse extension to your project. It brings in [core](../../core/README.md) transitively.
 
 ### Maven
 
@@ -280,8 +280,8 @@ Both Langfuse export targets request shared defaults for [LangChain4j prompt tra
 
 These defaults are set at a low priority, so you can override any of them in `application.properties` or via environment variables.
 
-Every exporter receiving these spans can see the captured content.
-Set `quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled=false` at build time to skip automatic capture defaults while keeping export and explicit capture settings in effect.
+**Every exporter receiving these spans can see the captured content.** Disabling Langfuse withdraws only its request. Another active provider can still request the same defaults.
+Set `quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled=false` at build time to skip automatic capture defaults while keeping export and explicit capture settings in effect. See the [capture settings and examples](https://docs.quarkiverse.io/quarkus-ai-telemetry/dev/langfuse/opentelemetry.html#langchain4j-capture).
 
 ### Zero-Config with DevServices
 

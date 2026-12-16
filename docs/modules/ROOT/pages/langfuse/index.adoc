@@ -54,4 +54,4 @@ implementation 'io.quarkiverse.aitelemetry:quarkus-ai-telemetry-langfuse:{projec
 * xref:langfuse/opentelemetry.adoc[OpenTelemetry Integration] - export AI spans to Langfuse.
 * xref:langfuse/development.adoc[Dev Services, Dev UI and Debugging] - develop and test without setting up Langfuse.
 * xref:langfuse/compatibility.adoc[Compatibility] - supported Langfuse, Quarkus and Java versions.
-* xref:langfuse/migrating-from-quarkus-langfuse.adoc[Migrating from quarkus-langfuse] - upgrade from 0.10.0 and earlier with `quarkus update` or an OpenRewrite recipe.
+* xref:langfuse/migrating-from-quarkus-langfuse.adoc[Migrating Langfuse Applications] - upgrade from `quarkus-langfuse` or migrate LangChain4j configuration classes to core.
