@@ -53,7 +53,7 @@ The example provider in the core tests demonstrates inheritance. Langfuse still 
 
 - At build time, `AiTelemetryBuildTimeConfig` supplies Dev Services enablement and sharing and the OpenTelemetry export preference. Quarkus can still disable Dev Services or tracing independently.
 - At runtime, `AiTelemetryConfig` supplies the span filter. Providers own filtering and export.
-- The build-time `langchain4j.tracing.defaults-enabled` switch applies across the application. Providers check it before registering capture defaults. Explicit LangChain4j settings take precedence.
+- The build-time `langchain4j.tracing.defaults-enabled` switch applies across the application. Core checks it when providers request capture defaults through `LangChain4jTracingDefaultsRequestBuildItem`. Explicit LangChain4j settings take precedence.
 
 Keep connection details, credentials, ingestion endpoints, Dev Services names and API operation limits with the provider. They identify a destination, discovery label or API contract.
 Langfuse's connect and read timeouts each fall back to its one-minute client timeout. Share these settings only when another client uses the same semantics and fallback rules.

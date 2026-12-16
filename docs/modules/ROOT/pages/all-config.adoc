@@ -9,7 +9,7 @@ For inherited settings, Quarkus uses the provider value first, then the shared v
 Dev Services startup, container sharing and trace export are build-time preferences. They cannot override `quarkus.devservices.enabled=false`, `quarkus.otel.enabled=false` or `quarkus.otel.traces.enabled=false`.
 The span filter applies at runtime. See the xref:index.adoc#shared-defaults[example provider overrides].
 
-The build-time switch `quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled=false` tells all participating providers to skip supplying capture defaults.
+The build-time switch `quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled=false` prevents core from supplying capture defaults requested by participating providers.
 It has no provider override and leaves explicit Quarkus LangChain4j capture settings in effect.
 
 include::./includes/quarkus-all-config.adoc[leveloffset=+1, opts=optional]

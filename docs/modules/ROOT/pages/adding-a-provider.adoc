@@ -243,18 +243,18 @@ See the xref:index.adoc#shared-defaults[example application properties] for both
 
 === Application-Wide LangChain4j Capture Defaults
 
-At build time, inject `AiTelemetryBuildTimeConfig` directly into the step that registers capture defaults.
+To use core's capture defaults, produce one `LangChain4jTracingDefaultsRequestBuildItem` from a build step when your provider enables trace export.
+Core collects all requests and registers a single runtime configuration builder when Quarkus LangChain4j is present, OpenTelemetry tracing is enabled and the application allows capture defaults.
 The preference applies to the whole application, so omit a provider-specific override.
-Alongside the tracing and LangChain4j checks in the Langfuse example, require `coreConfig.langchain4j().tracing().defaultsEnabled()` before registering the runtime configuration builder.
 
 [source,properties]
 ----
 quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled=false
 ----
 
-With this opt-out, skip supplying defaults for prompts, completions, tool arguments and tool results.
-Leave trace export and explicit Quarkus LangChain4j capture settings alone.
-When the preference is enabled (the default), supply defaults at a lower priority than application settings.
+With this opt-out, core skips defaults for prompts, completions, tool arguments and tool results.
+Trace export and explicit Quarkus LangChain4j capture settings remain unchanged.
+When the preference is enabled (the default), application settings take precedence over each default.
 
 == Integration Tests
 

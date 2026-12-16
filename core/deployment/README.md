@@ -7,9 +7,8 @@ detection of optional integrations. The corresponding provider runtime modules d
 [core runtime](../runtime/README.md).
 
 `AiTelemetryBuildTimeConfig` defines defaults for Dev Services startup, container sharing and trace export.
-Providers that adopt the application-wide LangChain4j preference check it before supplying capture defaults.
 These settings leave detection unchanged. See [Adding a Provider](../../docs/modules/ROOT/pages/adding-a-provider.adoc)
-for examples of inheriting defaults and checking the application-wide preference.
+for examples of inheriting defaults.
 
 Inject each conditional build item as `Optional<T>` in the provider's `@BuildStep` method.
 The step can still run when the optional is empty. Check for the item before registering behavior
@@ -28,3 +27,10 @@ Disabling the SDK at runtime with `quarkus.otel.sdk.disabled=true` leaves the bu
 Core produces `LangChain4jAvailableBuildItem` when the combined index contains the
 `io.quarkiverse.langchain4j.RegisterAiService` annotation type. The marker is present even if the
 application declares no AI services. Detection is independent of OpenTelemetry and its tracing settings.
+
+To request [capture defaults](../runtime/README.md), produce one
+`LangChain4jTracingDefaultsRequestBuildItem` when the provider enables trace export.
+Core registers `LangChain4jTracingConfigBuilder` once for all requests when Quarkus LangChain4j
+is present, OpenTelemetry tracing is enabled and
+`quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled` is true.
+With no requests, core leaves capture settings alone.
