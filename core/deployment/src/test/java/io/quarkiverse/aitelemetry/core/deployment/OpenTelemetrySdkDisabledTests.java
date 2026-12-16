@@ -12,9 +12,16 @@ class OpenTelemetrySdkDisabledTests extends BaseAiTelemetryTests {
     @RegisterExtension
     static final QuarkusExtensionTest extensionTest = withOpenTelemetry(state -> assertThat(state)
             .contains(true))
+            .addBuildChainCustomizer(BaseAiTelemetryTests::registerCaptureRequest)
+            .addBuildChainCustomizer(chain -> registerCaptureConsumer(chain, 1, 1))
             .addBuildChainCustomizer(chain -> registerLangChain4jConsumer(chain, marker -> assertThat(marker)
                     .isPresent()))
             .overrideRuntimeConfigKey("quarkus.otel.sdk.disabled", "true");
+
+    @Test
+    void suppliesCaptureDefaultsWhenTheSdkIsDisabledAtRuntime() {
+        assertCaptureDefaults();
+    }
 
     @Test
     void reportsBuildTimeTracingWhenSdkIsDisabledAtRuntime() {

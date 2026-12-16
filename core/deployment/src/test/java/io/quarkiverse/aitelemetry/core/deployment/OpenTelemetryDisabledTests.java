@@ -12,10 +12,17 @@ class OpenTelemetryDisabledTests extends BaseAiTelemetryTests {
     @RegisterExtension
     static final QuarkusExtensionTest extensionTest = withOpenTelemetry(state -> assertThat(state)
             .isEmpty())
+            .addBuildChainCustomizer(BaseAiTelemetryTests::registerCaptureRequest)
+            .addBuildChainCustomizer(chain -> registerCaptureConsumer(chain, 1, 0))
             .addBuildChainCustomizer(chain -> registerLangChain4jConsumer(chain, marker -> assertThat(marker)
                     .isPresent()))
             .overrideConfigKey("quarkus.ai-telemetry.otel.enabled", "true")
             .overrideConfigKey("quarkus.otel.enabled", "false");
+
+    @Test
+    void skipsCaptureWhenOpenTelemetryIsDisabled() {
+        assertNoCaptureSource();
+    }
 
     @Test
     void detectsOnlyLangChain4jWhenQuarkusDisablesOpenTelemetry() {

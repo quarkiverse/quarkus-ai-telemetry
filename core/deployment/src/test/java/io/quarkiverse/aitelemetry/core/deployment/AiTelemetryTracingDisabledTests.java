@@ -12,8 +12,15 @@ class AiTelemetryTracingDisabledTests extends BaseAiTelemetryTests {
     @RegisterExtension
     static final QuarkusExtensionTest extensionTest = withOpenTelemetry(state -> assertThat(state)
             .contains(true))
+            .addBuildChainCustomizer(chain -> registerExampleProvider(chain, true))
+            .addBuildChainCustomizer(chain -> registerCaptureConsumer(chain, 1, 1))
             .overrideConfigKey("quarkus.otel.traces.enabled", "true")
             .overrideConfigKey("quarkus.ai-telemetry.otel.enabled", "false");
+
+    @Test
+    void suppliesCaptureDefaultsWhenAProviderOverridesTheGlobalPreference() {
+        assertCaptureDefaults();
+    }
 
     @Test
     void detectsQuarkusTracingWhenTheAiTelemetryPreferenceIsDisabled() {

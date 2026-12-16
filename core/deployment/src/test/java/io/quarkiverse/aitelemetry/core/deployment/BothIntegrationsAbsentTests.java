@@ -22,6 +22,8 @@ class BothIntegrationsAbsentTests extends BaseAiTelemetryTests {
     @RegisterExtension
     static final QuarkusExtensionTest extensionTest = withTracingConsumer(state -> assertThat(state)
             .isEmpty())
+            .addBuildChainCustomizer(BaseAiTelemetryTests::registerCaptureRequest)
+            .addBuildChainCustomizer(chain -> registerCaptureConsumer(chain, 1, 0))
             .addBuildChainCustomizer(chain -> registerLangChain4jConsumer(chain, marker -> assertThat(marker)
                     .isEmpty()))
             .addBuildChainCustomizer(BothIntegrationsAbsentTests::registerBuildTimeConfigConsumer)
@@ -30,6 +32,11 @@ class BothIntegrationsAbsentTests extends BaseAiTelemetryTests {
 
     @Inject
     AiTelemetryConfig config;
+
+    @Test
+    void skipsCaptureWithoutEitherIntegration() {
+        assertNoCaptureSource();
+    }
 
     @Test
     void producesNeitherBuildItemWithoutTheExtensions() {

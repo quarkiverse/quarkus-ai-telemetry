@@ -14,9 +14,16 @@ class OpenTelemetryAbsentTests extends BaseAiTelemetryTests {
     @RegisterExtension
     static final QuarkusExtensionTest extensionTest = withTracingConsumer(state -> assertThat(state)
             .isEmpty())
+            .addBuildChainCustomizer(BaseAiTelemetryTests::registerCaptureRequest)
+            .addBuildChainCustomizer(chain -> registerCaptureConsumer(chain, 1, 0))
             .addBuildChainCustomizer(chain -> registerLangChain4jConsumer(chain, marker -> assertThat(marker)
                     .isPresent()))
             .setExcludedDependencies(Set.of(OPEN_TELEMETRY, OPEN_TELEMETRY_DEPLOYMENT));
+
+    @Test
+    void skipsCaptureWithoutOpenTelemetry() {
+        assertNoCaptureSource();
+    }
 
     @Test
     void detectsLangChain4jWithOnlyTheStandaloneOpenTelemetryApi() {
