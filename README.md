@@ -54,7 +54,7 @@ The [shared extension](core/README.md) detects optional integrations at build ti
 
 ```text
 core/
-├── runtime                # Extension metadata
+├── runtime                # Extension metadata and GenAI message handling
 └── deployment             # OpenTelemetry and Quarkus LangChain4j detection
 providers/<provider>/
 ├── runtime                # Provider code and configuration

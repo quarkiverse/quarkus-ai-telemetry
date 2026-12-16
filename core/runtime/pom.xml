@@ -9,12 +9,22 @@
 	</parent>
 	<artifactId>quarkus-ai-telemetry-core</artifactId>
 	<name>Quarkus AI Telemetry - Core - Runtime</name>
-	<description>Shared extension metadata for Quarkus AI Telemetry providers.</description>
+	<description>Shared extension metadata and GenAI message handling for Quarkus AI Telemetry providers.</description>
 
 	<dependencies>
 		<dependency>
 			<groupId>io.quarkus</groupId>
 			<artifactId>quarkus-core</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.opentelemetry</groupId>
+			<artifactId>opentelemetry-api</artifactId>
+			<optional>true</optional>
+		</dependency>
+		<dependency>
+			<groupId>io.opentelemetry.semconv</groupId>
+			<artifactId>opentelemetry-semconv-incubating</artifactId>
+			<optional>true</optional>
 		</dependency>
 
 		<dependency>

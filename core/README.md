@@ -6,7 +6,7 @@ Part of [Quarkus AI Telemetry](../README.md).
 Core detects optional integrations at build time. Each provider decides how to use them.
 Applications add only their chosen provider.
 
-- [Runtime](runtime/README.md) supplies the extension metadata.
+- [Runtime](runtime/README.md) supplies extension metadata and resolves GenAI messages from OpenTelemetry attributes.
 - [Deployment](deployment/README.md) supplies build items for optional integrations.
 
 The [BOM](../bom/README.md) manages both JARs.
