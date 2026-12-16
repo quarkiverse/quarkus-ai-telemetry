@@ -60,10 +60,10 @@ public final class AiSpanFilter {
      * already selected. The first occurrence of each trace ID and span ID pair represents that span.
      *
      * @param spans the export batch in encounter order
-     * @param additionalPredicate the provider's rule for selecting additional spans
+     * @param providerRule the provider's rule for selecting additional spans
      * @return an immutable list of matches and their ancestors in batch order, without duplicates
      */
-    public static List<SpanData> filterWithAncestors(Collection<SpanData> spans, Predicate<SpanData> additionalPredicate) {
+    public static List<SpanData> filterWithAncestors(Collection<SpanData> spans, Predicate<SpanData> providerRule) {
         var spansByKey = spans.stream()
                 .collect(Collectors.toMap(SpanKey::new, Function.identity(), (first, duplicate) -> first, LinkedHashMap::new));
 
@@ -71,7 +71,7 @@ public final class AiSpanFilter {
         var visited = new HashSet<SpanKey>();
         var selected = spansByKey.values()
                 .stream()
-                .filter(span -> isGenAiSpan(span) || additionalPredicate.test(span))
+                .filter(span -> isGenAiSpan(span) || providerRule.test(span))
                 .flatMap(span -> Stream.iterate(span, Objects::nonNull,
                         current -> spansByKey.get(new SpanKey(span.getTraceId(), current.getParentSpanId())))
                         .map(SpanKey::new)

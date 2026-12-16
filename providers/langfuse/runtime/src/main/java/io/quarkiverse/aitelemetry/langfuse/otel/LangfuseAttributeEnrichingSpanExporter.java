@@ -4,10 +4,12 @@ import java.util.Collection;
 
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.common.Attributes;
+import io.opentelemetry.api.common.Value;
 import io.opentelemetry.sdk.common.CompletableResultCode;
 import io.opentelemetry.sdk.trace.data.DelegatingSpanData;
 import io.opentelemetry.sdk.trace.data.SpanData;
 import io.opentelemetry.sdk.trace.export.SpanExporter;
+import io.quarkiverse.aitelemetry.core.otel.GenAiMessageAttributes;
 import io.quarkiverse.aitelemetry.langfuse.config.LangfuseConfig;
 import io.quarkus.logging.Log;
 
@@ -27,7 +29,8 @@ import io.quarkus.logging.Log;
  * {@code gen_ai.completion}</li>
  * </ul>
  * Input and output are resolved independently, so a span that carries only one of them still gets it copied.
- * See {@link GenAiMessageAttributes} for the full resolution order.
+ * {@link GenAiMessageAttributes} resolves the original span attributes. Langfuse needs readable JSON
+ * for structured messages, so {@link Value#asString()} renders them while preserving strings verbatim.
  * <p>
  * This exporter is placed before both {@link FilteringAISpanExporter} and the raw OTLP exporter,
  * so it works regardless of the configured {@code spanFilter} mode.
@@ -61,18 +64,12 @@ final class LangfuseAttributeEnrichingSpanExporter extends DelegatingSpanExporte
                 .put(LANGFUSE_ENVIRONMENT, this.config.environment());
 
         GenAiMessageAttributes.resolveInput(span.getAttributes())
-                .ifPresent(input -> {
-                    Log.debugf("Resolved input '%s' on span '%s'. Copying value to '%s' attribute", input, span.getName(),
-                            LANGFUSE_TRACE_INPUT);
-                    builder.put(LANGFUSE_TRACE_INPUT, input);
-                });
+                .map(Value::asString)
+                .ifPresent(input -> builder.put(LANGFUSE_TRACE_INPUT, input));
 
         GenAiMessageAttributes.resolveOutput(span.getAttributes())
-                .ifPresent(output -> {
-                    Log.debugf("Resolved output '%s' on span '%s'. Copying value to '%s' attribute", output, span.getName(),
-                            LANGFUSE_TRACE_OUTPUT);
-                    builder.put(LANGFUSE_TRACE_OUTPUT, output);
-                });
+                .map(Value::asString)
+                .ifPresent(output -> builder.put(LANGFUSE_TRACE_OUTPUT, output));
 
         var enrichedAttributes = builder.build();
 

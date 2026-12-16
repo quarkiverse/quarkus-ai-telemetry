@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.common.Attributes;
 import io.opentelemetry.api.common.KeyValue;
 import io.opentelemetry.api.common.Value;
@@ -24,6 +25,9 @@ import io.quarkiverse.aitelemetry.langfuse.config.LangfuseConfig;
 
 class LangfuseAttributeEnrichingSpanExporterTests {
     private static final String ENVIRONMENT = "test-env";
+    private static final AttributeKey<Value<?>> INPUT_MESSAGES = AttributeKey.valueKey("gen_ai.input.messages");
+    private static final AttributeKey<Value<?>> OUTPUT_MESSAGES = AttributeKey.valueKey("gen_ai.output.messages");
+    private static final AttributeKey<Value<?>> SYSTEM_INSTRUCTIONS = AttributeKey.valueKey("gen_ai.system_instructions");
 
     private SpanExporter delegate;
     private LangfuseAttributeEnrichingSpanExporter exporter;
@@ -122,9 +126,9 @@ class LangfuseAttributeEnrichingSpanExporterTests {
     @Test
     void semconvMessageSpanGetsEnriched() {
         var attributes = Attributes.builder()
-                .put(GenAiMessageAttributes.GEN_AI_INPUT_MESSAGES, messages("user", "What is Quarkus?"))
-                .put(GenAiMessageAttributes.GEN_AI_SYSTEM_INSTRUCTIONS, Value.of(List.of(textPart("Be concise."))))
-                .put(GenAiMessageAttributes.GEN_AI_OUTPUT_MESSAGES, message("assistant", "Quarkus is a Java framework."))
+                .put(INPUT_MESSAGES, messages("user", "What is Quarkus?"))
+                .put(SYSTEM_INSTRUCTIONS, Value.of(List.of(textPart("Be concise."))))
+                .put(OUTPUT_MESSAGES, message("assistant", "Quarkus is a Java framework."))
                 .build();
 
         var span = mockSpanData(attributes);
@@ -148,8 +152,8 @@ class LangfuseAttributeEnrichingSpanExporterTests {
     @Test
     void semconvMessageSpanPrefersNewAttributesOverLegacy() {
         var attributes = Attributes.builder()
-                .put(GenAiMessageAttributes.GEN_AI_INPUT_MESSAGES, messages("user", "What is Quarkus?"))
-                .put(GenAiMessageAttributes.GEN_AI_OUTPUT_MESSAGES, message("assistant", "Quarkus is a Java framework."))
+                .put(INPUT_MESSAGES, messages("user", "What is Quarkus?"))
+                .put(OUTPUT_MESSAGES, message("assistant", "Quarkus is a Java framework."))
                 .put(GenAiIncubatingAttributes.GEN_AI_PROMPT, "legacy prompt")
                 .put(GenAiIncubatingAttributes.GEN_AI_COMPLETION, "legacy completion")
                 .build();
