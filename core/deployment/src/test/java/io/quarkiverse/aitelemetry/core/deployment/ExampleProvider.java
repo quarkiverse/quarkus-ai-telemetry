@@ -5,6 +5,7 @@ import java.util.Map;
 import io.quarkiverse.aitelemetry.core.config.AiTelemetryConfig;
 import io.quarkiverse.aitelemetry.core.config.SpanFilterType;
 import io.quarkiverse.aitelemetry.core.deployment.config.AiTelemetryBuildTimeConfig;
+import io.quarkiverse.aitelemetry.core.deployment.config.ProviderDevServicesConfig;
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.PropertiesConfigSource;
 import io.smallrye.config.SmallRyeConfig;
@@ -21,12 +22,10 @@ final class ExampleProvider {
 
         OpenTelemetry otel();
 
-        interface DevServices {
-            @WithDefault("${quarkus.ai-telemetry.devservices.enabled}")
-            boolean enabled();
-
-            @WithDefault("${quarkus.ai-telemetry.devservices.shared}")
-            boolean shared();
+        interface DevServices extends ProviderDevServicesConfig {
+            @Override
+            @WithDefault("example")
+            String serviceName();
         }
 
         interface OpenTelemetry {

@@ -184,27 +184,31 @@ Langfuse uses this pattern for `otel.enabled`. Its Dev Services settings and run
 === Build Time
 
 In the deployment module, reference the Dev Services and tracing defaults from `io.quarkiverse.aitelemetry.core.deployment.config.AiTelemetryBuildTimeConfig`.
+Extend `io.quarkiverse.aitelemetry.core.deployment.config.ProviderDevServicesConfig` to inherit `enabled` and `shared` independently.
+Override `serviceName()` with a default specific to your provider. There is no global service name.
 
 [source,java]
 ----
 @ConfigRoot(phase = ConfigPhase.BUILD_TIME)
 @ConfigMapping(prefix = "quarkus.ai-telemetry.example")
 public interface ExampleBuildTimeConfig {
+    /** Dev Services settings for the example provider. */
     DevServices devservices();
 
+    /** Trace export settings for the example provider. */
     OpenTelemetry otel();
 
     @ConfigGroup
-    interface DevServices {
-        @WithDefault("${quarkus.ai-telemetry.devservices.enabled}")
-        boolean enabled();
-
-        @WithDefault("${quarkus.ai-telemetry.devservices.shared}")
-        boolean shared();
+    interface DevServices extends ProviderDevServicesConfig {
+        /** The label value used to find a shared example container in dev mode. */
+        @Override
+        @WithDefault("example")
+        String serviceName();
     }
 
     @ConfigGroup
     interface OpenTelemetry {
+        /** Whether the example provider should export traces. */
         @WithDefault("${quarkus.ai-telemetry.otel.enabled}")
         boolean enabled();
     }
@@ -212,7 +216,7 @@ public interface ExampleBuildTimeConfig {
 ----
 
 * Gate the Dev Services processor with `@BuildSteps(onlyIfNot = IsProduction.class, onlyIf = DevServicesConfig.Enabled.class)`.
-Check the provider's `devservices().enabled()` before startup and use `devservices().shared()` for container lookup in dev mode.
+Check the provider's `devservices().enabled()` before startup. In dev mode, use `devservices().shared()` to decide whether to look for a container labeled with `devservices().serviceName()`.
 An enabled provider cannot override `quarkus.devservices.enabled=false`.
 * Register trace export only when the provider's `otel().enabled()` is true and the `OpenTelemetryAvailableBuildItem` is present with tracing enabled.
 The core default `${quarkus.otel.enabled:true}` can evaluate to true even without the extension, so always check the build item.

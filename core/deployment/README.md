@@ -7,8 +7,10 @@ detection of optional integrations. The corresponding provider runtime modules d
 [core runtime](../runtime/README.md).
 
 `AiTelemetryBuildTimeConfig` defines defaults for Dev Services startup, container sharing and trace export.
-These settings leave detection unchanged. See [Adding a Provider](../../docs/modules/ROOT/pages/adding-a-provider.adoc)
-for examples of inheriting defaults.
+These settings leave detection unchanged. Extend `ProviderDevServicesConfig` in the provider's
+`devservices` group to inherit both Dev Services flags. Override `serviceName()` with the provider's
+own `@WithDefault`. See [Adding a Provider](../../docs/modules/ROOT/pages/adding-a-provider.adoc)
+for an example.
 
 Inject each conditional build item as `Optional<T>` in the provider's `@BuildStep` method.
 The step can still run when the optional is empty. Check for the item before registering behavior
