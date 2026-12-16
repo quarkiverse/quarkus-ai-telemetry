@@ -16,3 +16,6 @@ to render structured values and strings.
 a `gen_ai.*` attribute other than `gen_ai.conversation.id`. Providers can pass an additional predicate to
 `filterWithAncestors` to include their own matches. Both overloads include ancestors from the same trace
 and batch, returning each selected span once in batch order.
+
+See [Adding a Provider](../../docs/modules/ROOT/pages/adding-a-provider.adoc) for optional dependencies,
+tracing checks and examples of message rendering and span selection.

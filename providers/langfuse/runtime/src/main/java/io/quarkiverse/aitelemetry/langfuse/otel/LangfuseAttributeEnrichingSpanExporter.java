@@ -14,26 +14,13 @@ import io.quarkiverse.aitelemetry.langfuse.config.LangfuseConfig;
 import io.quarkus.logging.Log;
 
 /**
- * A wrapping {@link SpanExporter} that enriches spans with Langfuse-specific attributes
- * before delegating to the next exporter in the chain.
+ * Adds {@code langfuse.environment} to every span on the dedicated {@code export-target=ALL}
+ * path before optional filtering by {@link FilteringAISpanExporter}.
  * <p>
- * For every span, this exporter adds:
- * <ul>
- * <li>{@code langfuse.environment} — the configured environment name</li>
- * </ul>
- * For spans that carry the message attributes of the GenAI semantic conventions, it additionally adds:
- * <ul>
- * <li>{@code langfuse.trace.input} — from {@code gen_ai.input.messages} merged with
- * {@code gen_ai.system_instructions}, falling back to the deprecated {@code gen_ai.prompt}</li>
- * <li>{@code langfuse.trace.output} — from {@code gen_ai.output.messages}, falling back to the deprecated
- * {@code gen_ai.completion}</li>
- * </ul>
- * Input and output are resolved independently, so a span that carries only one of them still gets it copied.
- * {@link GenAiMessageAttributes} resolves the original span attributes. Langfuse needs readable JSON
- * for structured messages, so {@link Value#asString()} renders them while preserving strings verbatim.
- * <p>
- * This exporter is placed before both {@link FilteringAISpanExporter} and the raw OTLP exporter,
- * so it works regardless of the configured {@code spanFilter} mode.
+ * {@link GenAiMessageAttributes} resolves input and output independently from the original
+ * span attributes. For each available value, this exporter uses {@link Value#asString()} to
+ * populate {@code langfuse.trace.input} or {@code langfuse.trace.output}, rendering structured
+ * messages as JSON and preserving strings verbatim.
  */
 final class LangfuseAttributeEnrichingSpanExporter extends DelegatingSpanExporter {
     static final AttributeKey<String> LANGFUSE_ENVIRONMENT = AttributeKey.stringKey("langfuse.environment");

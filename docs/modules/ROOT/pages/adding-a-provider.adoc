@@ -93,6 +93,85 @@ Without Quarkus LangChain4j, Langfuse can still export spans.
 With the marker present and tracing enabled for Langfuse, the provider supplies overridable defaults for capturing prompts, completions, tool arguments and tool results.
 See xref:langfuse/opentelemetry.adoc[Langfuse OpenTelemetry integration] for the settings.
 
+== Use Core in an OpenTelemetry Exporter
+
+Core provides two utilities in `io.quarkiverse.aitelemetry.core.otel`.
+Its dependencies on `opentelemetry-api`, `opentelemetry-sdk-trace` and `opentelemetry-semconv-incubating` are optional.
+Like Langfuse, declare `io.quarkus:quarkus-opentelemetry` as an optional dependency in the provider runtime to compile against these types.
+Keep references to them in the tracing integration so the rest of the provider can load without OpenTelemetry.
+Register the integration only when the provider enables it and `OpenTelemetryAvailableBuildItem` is present with `isTracingEnabled()` set to `true`, as in the build step above.
+Neither utility requires Quarkus LangChain4j.
+
+=== Resolve and Render Messages
+
+Pass the original `span.getAttributes()` to `GenAiMessageAttributes`.
+Each method returns an independent `Optional<Value<?>>`.
+The provider chooses the destination attributes and format.
+For example, use `Value.asString()` to render structured messages as JSON and preserve strings verbatim, including whitespace.
+
+[source,java]
+----
+private static Attributes renderExampleMessages(SpanData span) {
+    var attributes = span.getAttributes();
+    var result = attributes.toBuilder();
+    GenAiMessageAttributes.resolveInput(attributes)
+            .map(Value::asString)
+            .ifPresent(input -> result.put("example.input", input));
+    GenAiMessageAttributes.resolveOutput(attributes)
+            .map(Value::asString)
+            .ifPresent(output -> result.put("example.output", output));
+    return result.build();
+}
+----
+
+`resolveInput` first looks up `gen_ai.input.messages` and `gen_ai.system_instructions` using `AttributeKey.valueKey`.
+When instructions accompany an input array, it prepends a message with `role=system` unless one already exists.
+The instructions supply the `parts` array, with a single non-array value wrapped as one part.
+Non-array input passes through unchanged.
+If only instructions are visible to these lookups, the result is an array containing just the system message.
+
+`resolveOutput` looks up `gen_ai.output.messages` as a value.
+If either side has no result, that side tries the corresponding message attribute as a string and then the legacy `gen_ai.prompt` (input) or `gen_ai.completion` (output).
+An absent side returns `Optional.empty()`.
+
+NOTE: Core never parses JSON strings or combines a JSON message string with structured instructions.
+For an ended SDK span with string input and structured instructions, the value lookup can see only the instructions, so the system message takes precedence over the string fallback.
+Rebuilding the attributes before resolution can expose the input as a `Value<String>` and change the result to the original string.
+
+=== Select Spans and Their Ancestors
+
+`AiSpanFilter.isGenAiSpan(span)` matches a span with any `gen_ai.*` attribute except `gen_ai.conversation.id`.
+Use the single-argument overload to select these spans and their ancestors from an export batch.
+
+[source,java]
+----
+private static List<SpanData> selectGenAiSpans(Collection<SpanData> spans) {
+    return AiSpanFilter.filterWithAncestors(spans);
+}
+----
+
+To include provider observations as well, pass a `Predicate<SpanData>`.
+A span qualifies if either rule matches, so an `example.observation.type` attribute is sufficient even without a GenAI attribute.
+
+[source,java]
+----
+private static boolean isExampleObservation(SpanData span) {
+    return span.getAttributes()
+            .asMap()
+            .keySet()
+            .stream()
+            .anyMatch(key -> key.getKey().startsWith("example.observation."));
+}
+
+private static List<SpanData> selectExampleSpans(Collection<SpanData> spans) {
+    return AiSpanFilter.filterWithAncestors(spans, span -> isExampleObservation(span));
+}
+----
+
+Both overloads follow parent IDs within the same trace until a parent is missing from the batch or already selected.
+They return an immutable list in batch order, keeping the first occurrence of each trace ID and span ID pair.
+Core keeps no state between batches. The provider decides when to filter and how to export the result.
+
 == Integration Tests
 
 Add `integration-tests/providers/<name>/` with a parent POM and one module per classpath combination that needs its own test, as the Langfuse provider does with `api`, `otel-no-lc4j` and `no-otel-no-lc4j`.

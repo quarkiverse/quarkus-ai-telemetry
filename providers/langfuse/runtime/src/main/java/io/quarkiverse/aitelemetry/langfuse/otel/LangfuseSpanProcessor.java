@@ -35,17 +35,10 @@ import io.vertx.core.Vertx;
 import io.vertx.core.http.HttpClientOptions;
 
 /**
- * Implementation of the {@link SpanProcessor} interface for integrating with Langfuse.
- * This processor acts as a wrapper around an underlying {@link SpanProcessor}
- * that is configured based on Langfuse-specific settings.
- *
- * The processor sends span data to the Langfuse server via the OTLP HTTP exporter.
- * The configuration for the server endpoint, authentication, and other runtime
- * settings are derived from a {@link LangfuseConfig} instance.
- *
- * The Langfuse processor supports filtering spans based on the provided
- * {@link SpanFilterType}. Depending on the filter, it may include all spans or
- * limit the scope to AI-related spans.
+ * Batches spans for the dedicated Langfuse OTLP HTTP exporter when {@code export-target=ALL}.
+ * Each batch is enriched before export. With {@link SpanFilterType#AI_ONLY}, only GenAI spans,
+ * Langfuse observations and their same-trace ancestors in the batch are sent to Langfuse.
+ * {@link SpanFilterType#ALL} sends the entire enriched batch.
  */
 public class LangfuseSpanProcessor implements SpanProcessor {
     private static final Logger LOG = Logger.getLogger(LangfuseSpanProcessor.class);

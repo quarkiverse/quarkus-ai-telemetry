@@ -29,7 +29,8 @@ Quarkus AI Telemetry hosts Quarkus extensions for AI observability, tracing and 
 == Shared Concepts
 
 The shared core extension detects OpenTelemetry and Quarkus LangChain4j independently at build time.
-Each provider decides how to use these optional integrations.
+At runtime, providers can use core to resolve GenAI messages and select AI spans with their ancestors from each export batch.
+See xref:adding-a-provider.adoc[Adding a Provider] for examples of provider-specific message rendering and span matching.
 
 OpenTelemetry export::
 With OpenTelemetry tracing enabled, a provider can export AI spans that follow the https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/[OpenTelemetry GenAI semantic conventions] (`gen_ai.*` attributes). See xref:langfuse/opentelemetry.adoc[the Langfuse OpenTelemetry integration] for an example.

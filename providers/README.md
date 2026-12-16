@@ -8,7 +8,9 @@ Part of [Quarkus AI Telemetry](../README.md).
 
 Every provider has runtime and deployment modules, any provider-specific helpers, and its own README, CONTEXT.md and documentation.
 Providers depend on [core](../core/README.md) for build-time detection of OpenTelemetry and Quarkus LangChain4j.
-Each provider controls its own exporters and capture defaults. See [Adding a Provider](../docs/modules/ROOT/pages/adding-a-provider.adoc) for the dependencies and build steps.
+Core also resolves GenAI messages and selects AI spans with their ancestors from each export batch.
+Each provider controls its own message rendering, additional matching rules, exporters and capture defaults.
+See [Adding a Provider](../docs/modules/ROOT/pages/adding-a-provider.adoc) for dependencies, build steps and exporter examples.
 
 ## Providers
 

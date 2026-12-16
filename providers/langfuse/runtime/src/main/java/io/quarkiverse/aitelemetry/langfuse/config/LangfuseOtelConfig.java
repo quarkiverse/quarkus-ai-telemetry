@@ -32,13 +32,13 @@ public interface LangfuseOtelConfig {
     String traceIngestionUrl();
 
     /**
-     * Retrieves the configured span filter type used for OpenTelemetry integration
-     * within Langfuse. The span filter determines which spans are included based
-     * on their context or relevance to specific operations, such as AI-related
-     * activities.
+     * Selects spans after enrichment when {@code export-target=ALL}. {@code AI_ONLY} keeps spans with
+     * a {@code gen_ai.*} attribute other than {@code gen_ai.conversation.id} or any
+     * {@code langfuse.observation.*} attribute, plus their same-trace ancestors in the current batch.
+     * {@code langfuse.environment} alone does not qualify a span. {@code ALL} keeps every span.
+     * The standard exporter ignores this setting when {@code export-target=LANGFUSE_ONLY}.
      *
-     * @return The configured {@link SpanFilterType}, which defines the span filtering
-     *         logic. By default, this is set to {@code AI_ONLY}.
+     * @return the span filter, defaulting to {@link SpanFilterType#AI_ONLY}
      */
     @WithDefault("AI_ONLY")
     SpanFilterType spanFilter();
@@ -116,31 +116,17 @@ public interface LangfuseOtelConfig {
     }
 
     /**
-     * Enum representing the types of span filters available for OpenTelemetry integration
-     * within Langfuse configuration.
-     *
-     * <ul>
-     * <li>ALL - All spans are included without any filtering.</li>
-     * <li>AI_ONLY - Only spans related to AI-specific operations (spans with {@code gen_ai.*} or
-     * {@code langfuse.observation.*} attributes), plus their ancestors, are included.</li>
-     * </ul>
+     * Span selection modes for the dedicated Langfuse exporter.
      */
     enum SpanFilterType {
         /**
-         * Represents a span filter type where all spans are included without any filtering.
-         * Used in OpenTelemetry integration within the Langfuse configuration to encompass
-         * every span regardless of its context or purpose.
+         * Exports every enriched span.
          */
         ALL,
 
         /**
-         * Represents a span filter type where only spans related to AI-specific operations
-         * are included. This is used in OpenTelemetry integration within the Langfuse
-         * configuration to filter out spans unrelated to AI activities or processes,
-         * focusing exclusively on AI-driven operations.
-         * <p>
-         * This is the default. Non-AI spans create lots of clutter/noise in Langfuse.
-         * </p>
+         * Exports GenAI spans, Langfuse observations and their ancestors in the current batch.
+         * See {@link LangfuseOtelConfig#spanFilter()} for the matching rules.
          */
         AI_ONLY;
     }

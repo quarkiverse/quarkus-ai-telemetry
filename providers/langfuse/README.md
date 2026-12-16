@@ -96,10 +96,11 @@ quarkus.ai-telemetry.langfuse.secret-key=sk-lf-...
 | `quarkus.ai-telemetry.langfuse.log-requests` | `boolean` | `false` | Log outgoing requests |
 | `quarkus.ai-telemetry.langfuse.log-responses` | `boolean` | `false` | Log incoming responses |
 | `quarkus.ai-telemetry.langfuse.pretty-print` | `boolean` | `false` | Pretty-print JSON bodies in logs |
+| `quarkus.ai-telemetry.langfuse.environment` | `String` | `default` | Environment added to each span before filtering when `export-target=ALL` |
 | `quarkus.ai-telemetry.langfuse.otel.enabled` | `boolean` | `${quarkus.otel.enabled:true}` | Enable Langfuse trace export and LangChain4j capture defaults when OpenTelemetry tracing is enabled at build time |
 | `quarkus.ai-telemetry.langfuse.otel.export-target` | `String` | `ALL` | Export target (build time): `ALL` (Langfuse + other OTLP backends) or `LANGFUSE_ONLY` |
 | `quarkus.ai-telemetry.langfuse.otel.trace-ingestion-url` | `String` | `<base-url>/api/public/otel/v1/traces` | Override the OTLP trace ingestion endpoint (applies when `export-target=ALL`) |
-| `quarkus.ai-telemetry.langfuse.otel.span-filter` | `String` | `AI_ONLY` | Span filter: `AI_ONLY` (AI spans + ancestors; a span is an AI span if it has `gen_ai.*` or `langfuse.observation.*` attributes) or `ALL` (applies when `export-target=ALL`) |
+| `quarkus.ai-telemetry.langfuse.otel.span-filter` | `String` | `AI_ONLY` | With `export-target=ALL`, keep [AI spans and their ancestors](#ai-span-filtering) or set `ALL` to keep every enriched span |
 | `quarkus.ai-telemetry.langfuse.otel.tls-configuration-name` | `String` | `${quarkus.otel.exporter.otlp.traces.tls-configuration-name:}` | Named TLS configuration (`quarkus.tls.<name>.*`) for HTTPS export (applies when `export-target=ALL`) |
 | `quarkus.ai-telemetry.langfuse.otel.proxy-options.enabled` | `boolean` | `false` | Enable/disable proxy for OTel export (applies when `export-target=ALL`) |
 | `quarkus.ai-telemetry.langfuse.otel.proxy-options.host` | `String` | _none_ | Proxy host (falls back to `https.proxyHost`/`http.proxyHost` JDK system properties) |
@@ -197,11 +198,10 @@ This is a standard Quarkus OpenTelemetry setting and applies to all exporters, n
 
 ### Export Target
 
-The `quarkus.ai-telemetry.langfuse.otel.export-target` property (build time) controls how spans are exported:
+The build-time property `quarkus.ai-telemetry.langfuse.otel.export-target` controls how spans reach Langfuse.
 
-- **`ALL`** (default) -- The extension registers a dedicated Langfuse span processor that runs alongside any other OpenTelemetry exporters you have configured. Spans are exported to both Langfuse and your standard OTLP backend (Jaeger, Zipkin, or any other collector). In this mode, only AI-related spans are sent to Langfuse by default (see [AI Span Filtering](#ai-span-filtering) below), and the GenAI semantic convention message attributes are automatically mapped to the Langfuse trace input and output.
-
-- **`LANGFUSE_ONLY`** -- The standard OpenTelemetry OTLP exporter is configured to send directly to Langfuse. No separate span processor is registered and no additional OTLP backend receives spans. All spans are exported to Langfuse without filtering. This is equivalent to the [manual configuration described in the Quarkus LangChain4j docs](https://docs.quarkiverse.io/quarkus-langchain4j/dev/observability.html#_manual_configuration_without_quarkus_langfuse), but handled automatically by the extension.
+- **`ALL`** (default) adds a dedicated Langfuse span processor alongside your other exporters. It enriches each span before applying `span-filter` to the Langfuse copy. These export steps leave other exporters unaffected. See [AI Span Filtering](#ai-span-filtering).
+- **`LANGFUSE_ONLY`** directs the standard Quarkus OTLP exporter to Langfuse, as in the [manual Quarkus LangChain4j configuration](https://docs.quarkiverse.io/quarkus-langchain4j/dev/observability.html#_manual_configuration_without_quarkus_langfuse). It sends all sampled spans without the dedicated processor's enrichment or filtering. The `span-filter` setting has no effect.
 
 ```properties
 quarkus.ai-telemetry.langfuse.otel.export-target=LANGFUSE_ONLY
@@ -242,24 +242,37 @@ When span exports to Langfuse fail (for instance due to TLS handshake errors, ne
 
 ### AI Span Filtering
 
-When `export-target=ALL` (the default), only AI-related spans -- those carrying `gen_ai.*` [OpenTelemetry Semantic Convention](https://opentelemetry.io/docs/specs/semconv/gen-ai/) attributes -- and their ancestor spans are exported to Langfuse. This avoids cluttering your Langfuse dashboard with HTTP, database, or other infrastructure spans.
+With `export-target=ALL`, the dedicated exporter defaults to `span-filter=AI_ONLY`. A span qualifies if it meets either rule.
 
-The [GenAI semantic convention](https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/) message attributes are automatically mapped to the Langfuse trace input and output, giving you immediate visibility into what was sent to and received from the LLM:
+- It has a `gen_ai.*` attribute other than `gen_ai.conversation.id`, such as `gen_ai.request.model`.
+- It has any `langfuse.observation.*` attribute, such as `langfuse.observation.type=chain` or `langfuse.observation.level`.
 
-- `langfuse.trace.input` comes from `gen_ai.input.messages`, with `gen_ai.system_instructions` prepended as a `system` message for providers that send the system prompt separately from the chat history.
-- `langfuse.trace.output` comes from `gen_ai.output.messages`.
+The exporter follows each match's parent chain within the same trace and export batch. It stops at a missing parent and includes shared ancestors only once.
+A propagated conversation ID or `langfuse.environment` alone does not qualify a span.
+For example, suppose a batch contains an HTTP request span and two child spans, one for a chat and one for an unrelated database query. Langfuse receives the chat and its HTTP parent. The database span is excluded even if it carries the same conversation ID and environment.
 
-Both are resolved independently, so a span carrying only one of them still gets it mapped. When the message attributes are recorded as structured OpenTelemetry values (as Quarkus LangChain4j does), they are rendered as JSON, because Langfuse does not decode structured attribute payloads.
-
-The deprecated `gen_ai.prompt` and `gen_ai.completion` attributes are used as a fallback, so older Quarkus LangChain4j versions keep working.
-
-A span that sets a `langfuse.observation.*` attribute (for example `langfuse.observation.type=chain`) is also treated as an AI span, so you can have it typed in Langfuse without adding a made-up `gen_ai.*` attribute.
-
-To export all spans instead, set:
+To keep every sampled span and still apply Langfuse enrichment, set `span-filter=ALL`.
 
 ```properties
 quarkus.ai-telemetry.langfuse.otel.span-filter=ALL
 ```
+
+### Trace Enrichment
+
+With `export-target=ALL`, the dedicated exporter adds `langfuse.environment` to every span before filtering, even with `span-filter=ALL`.
+Set `quarkus.ai-telemetry.langfuse.environment` to override the value `default`.
+The exporter maps [GenAI messages](https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/) independently for each side.
+
+- `langfuse.trace.input` uses `gen_ai.input.messages` and any structured `gen_ai.system_instructions`, falling back to `gen_ai.prompt`.
+- `langfuse.trace.output` uses `gen_ai.output.messages`, falling back to `gen_ai.completion`.
+
+For a structured message array, the exporter prepends separate instructions as a `system` message unless the array already contains one.
+With instructions alone, input contains just that system message.
+The exporter renders structured messages as JSON and copies strings verbatim, including whitespace.
+It never parses JSON strings or merges them with structured instructions.
+If an ended OpenTelemetry SDK span stores input as a string attribute and instructions as a structured value, only the system message appears in `langfuse.trace.input`.
+
+Quarkus LangChain4j 2.0.0 writes the legacy `gen_ai.prompt` and `gen_ai.completion` attributes when the corresponding capture settings are enabled.
 
 ### Quarkus LangChain4j Integration
 

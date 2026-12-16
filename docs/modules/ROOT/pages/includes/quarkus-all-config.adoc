@@ -978,7 +978,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-Specifies the target destination for exporting telemetry data in the OpenTelemetry integration configuration. The default value is "ALL", which directs telemetry data to both the regular OTLP-configured target and Langfuse.
+Selects how to send traces to Langfuse. `ALL` adds a dedicated Langfuse exporter alongside the configured exporters. Only the dedicated exporter enriches spans and applies `span-filter`. `LANGFUSE_ONLY` sends spans directly to Langfuse through the standard Quarkus OTLP exporter.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -1192,7 +1192,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-Retrieves the configured environment for the Langfuse client. This setting is used to determine the operational environment in which the Langfuse client is running.
+The environment name that the dedicated Langfuse exporter adds to each span as `langfuse.environment` before filtering when `export-target=ALL`.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -1255,7 +1255,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-Retrieves the configured span filter type used for OpenTelemetry integration within Langfuse. The span filter determines which spans are included based on their context or relevance to specific operations, such as AI-related activities.
+Selects spans after enrichment when `export-target=ALL`. `AI_ONLY` keeps spans with a `gen_ai.++*++` attribute other than `gen_ai.conversation.id` or any `langfuse.observation.++*++` attribute, plus their same-trace ancestors in the current batch. `langfuse.environment` alone does not qualify a span. `ALL` keeps every span. The standard exporter ignores this setting when `export-target=LANGFUSE_ONLY`.
 
 
 ifdef::add-copy-button-to-env-var[]

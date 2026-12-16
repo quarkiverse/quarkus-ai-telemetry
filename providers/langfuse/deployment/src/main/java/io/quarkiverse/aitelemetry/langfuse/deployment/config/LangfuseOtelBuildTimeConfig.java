@@ -22,29 +22,26 @@ public interface LangfuseOtelBuildTimeConfig {
     boolean enabled();
 
     /**
-     * Specifies the target destination for exporting telemetry data in the OpenTelemetry integration configuration.
-     * The default value is "ALL", which directs telemetry data to both the regular OTLP-configured target
-     * and Langfuse.
+     * Selects how to send traces to Langfuse. {@code ALL} adds a dedicated Langfuse exporter alongside
+     * the configured exporters. Only the dedicated exporter enriches spans and applies {@code span-filter}.
+     * {@code LANGFUSE_ONLY} sends spans directly to Langfuse through the standard Quarkus OTLP exporter.
      *
-     * @return the export target, which can be {@code ExportTarget.ALL} for multiple destinations or
-     *         {@code ExportTarget.LANGFUSE_ONLY} to export only to Langfuse.
+     * @return the export target, defaulting to {@link ExportTarget#ALL}
      */
     @WithDefault("ALL")
     ExportTarget exportTarget();
 
     /**
-     * Represents the target destination for exporting telemetry data in the
-     * OpenTelemetry integration configuration.
+     * Export routes for Langfuse traces.
      */
     enum ExportTarget {
         /**
-         * Exports to the regular OTLP-configured target, which may be Langfuse or another OTLP ingestion endpoint, as well as
-         * to Langfuse.
+         * Adds the dedicated Langfuse span processor alongside existing exporters.
          */
         ALL,
 
         /**
-         * Exports only to Langfuse as the single OTLP exporter.
+         * Configures the standard Quarkus OTLP exporter for Langfuse without the dedicated processor.
          */
         LANGFUSE_ONLY;
     }

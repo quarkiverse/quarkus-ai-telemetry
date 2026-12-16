@@ -87,11 +87,10 @@ public interface LangfuseConfig {
     Duration readTimeout();
 
     /**
-     * Retrieves the configured environment for the Langfuse client. This setting is used to
-     * determine the operational environment in which the Langfuse client is running.
+     * The environment name that the dedicated Langfuse exporter adds to each span as
+     * {@code langfuse.environment} before filtering when {@code export-target=ALL}.
      *
-     * @return The environment setting as a {@code String}, which defaults to {@code default}
-     *         if not explicitly configured.
+     * @return the environment name, defaulting to {@code default}
      */
     @WithDefault("default")
     String environment();

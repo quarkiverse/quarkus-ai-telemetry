@@ -3,7 +3,8 @@
 Part of [Quarkus AI Telemetry](../README.md).
 
 `quarkus-ai-telemetry-core-parent` groups the two modules of the shared Quarkus extension.
-Core detects optional integrations at build time. Each provider decides how to use them.
+Core detects optional integrations at build time and shares OpenTelemetry utilities at runtime.
+Each provider decides how to render messages, which additional spans to match and when to filter.
 Applications add only their chosen provider.
 
 - [Runtime](runtime/README.md) supplies extension metadata, resolves GenAI messages and selects AI spans with their ancestors.

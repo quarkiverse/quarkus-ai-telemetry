@@ -36,11 +36,15 @@ public final class GenAiMessageAttributes {
     }
 
     /**
-     * Reads {@code gen_ai.input.messages} and {@code gen_ai.system_instructions} as values first.
-     * Instructions form the {@code parts} array of a system message. This message stands alone
-     * when history is absent and precedes an array of messages unless it already contains a system
-     * message. Non-array input is preserved. If neither lookup succeeds, the resolver tries the
-     * string input attribute and then the legacy {@code gen_ai.prompt}.
+     * Reads {@code gen_ai.input.messages} and {@code gen_ai.system_instructions} with
+     * {@link AttributeKey#valueKey(String)} first. Instructions form the {@code parts} array of a
+     * system message, with non-array instructions wrapped as a single part. The resolver prepends
+     * this message to an input array unless it already contains a system message. Non-array input,
+     * including a JSON string, passes through unchanged.
+     * <p>
+     * If only instructions are visible through the value lookups, the result contains just the
+     * system message. Only when both lookups miss does the resolver try the string input attribute
+     * and then the legacy {@code gen_ai.prompt}.
      *
      * @param attributes the original span attributes
      * @return the resolved input, or an empty optional if no input is available
