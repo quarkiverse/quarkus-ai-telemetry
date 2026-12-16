@@ -49,9 +49,10 @@ At runtime, `GenAiMessageAttributes` resolves input and output from the original
 Core maps `quarkus.ai-telemetry.*` without requiring credentials, a provider or either optional integration.
 Providers [inherit individual defaults](docs/modules/ROOT/pages/adding-a-provider.adoc) through same-phase property expressions.
 An explicit provider value wins over a shared value, which in turn wins over the built-in default.
-Langfuse inherits `quarkus.ai-telemetry.otel.enabled` for both export targets. Its Dev Services settings and runtime span filter remain provider-specific.
+Langfuse inherits Dev Services enablement and sharing and `quarkus.ai-telemetry.otel.enabled` for both export targets. Its runtime span filter remains provider-specific.
 
 - At build time, `AiTelemetryBuildTimeConfig` supplies Dev Services enablement and sharing and the OpenTelemetry export preference. Quarkus can still disable Dev Services or tracing independently.
+- Providers register Dev Services through `ProviderDevServicesBuildItem`. Core applies the Quarkus gates, registers features and checks each provider's eligibility. Providers supply their own connection property name and discover or provision their service only when core invokes their callback.
 - At runtime, `AiTelemetryConfig` supplies the span filter. Providers own filtering and export.
 - The build-time `langchain4j.tracing.defaults-enabled` switch applies across the application. Core collects `LangChain4jTracingDefaultsRequestBuildItem` requests and registers at most one capture source. It does not recheck the shared export preference because a provider can explicitly opt in. Explicit LangChain4j settings take precedence.
 

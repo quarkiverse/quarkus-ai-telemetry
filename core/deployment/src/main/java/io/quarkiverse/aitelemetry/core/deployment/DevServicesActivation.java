@@ -7,7 +7,8 @@ import io.quarkus.runtime.configuration.ConfigUtils;
 
 /**
  * Determines whether a provider should attempt Dev Services discovery during augmentation.
- * The provider's build steps must still enforce the launch mode and Quarkus Dev Services switch.
+ * Core applies the launch mode and Quarkus Dev Services gates before evaluating each
+ * {@link ProviderDevServicesBuildItem}.
  */
 public enum DevServicesActivation {
     /** The provider's effective Dev Services setting disables startup. */

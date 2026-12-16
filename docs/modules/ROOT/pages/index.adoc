@@ -77,20 +77,18 @@ WARNING: Prompts, completions, tool arguments and tool results may be visible to
 
 === Dev Services and Span Filtering
 
-Langfuse still uses its own Dev Services settings and runtime span filter.
-The following examples illustrate inheritance with `example`, a test-only provider.
-
-At build time, disable Dev Services by default for participating providers and allow the example provider to start its service in dev and test modes.
+Langfuse inherits the shared Dev Services defaults for enablement and sharing independently.
+At build time, you can disable Dev Services for participating providers and allow Langfuse to start in dev and test modes when the application has no Langfuse base URL.
 
 [source,properties]
 ----
 quarkus.ai-telemetry.devservices.enabled=false
-quarkus.ai-telemetry.example.devservices.enabled=true
+quarkus.ai-telemetry.langfuse.devservices.enabled=true
 ----
 
-This leaves unrelated Quarkus Dev Services alone. Setting `quarkus.devservices.enabled=false` prevents all Dev Services from starting, including the example service.
+This leaves unrelated Quarkus Dev Services alone. Setting `quarkus.devservices.enabled=false` prevents all Dev Services from starting, including Langfuse.
 
-At runtime, select all spans by default and limit the example provider to AI spans and their ancestors.
+Langfuse still uses its own runtime span filter. The following example selects all spans by default and limits `example`, a test-only provider, to AI spans and their ancestors.
 
 [source,properties]
 ----

@@ -1,29 +1,22 @@
 package io.quarkiverse.aitelemetry.langfuse.deployment.devservices;
 
-import java.net.Socket;
 import java.util.List;
 
 import org.jboss.logging.Logger;
 
+import io.quarkiverse.aitelemetry.core.deployment.ProviderDevServicesBuildItem;
 import io.quarkiverse.aitelemetry.langfuse.config.LangfuseConfig;
 import io.quarkiverse.aitelemetry.langfuse.deployment.config.LangfuseBuildTimeConfig;
 import io.quarkiverse.aitelemetry.langfuse.deployment.devservices.config.LangfuseDevServicesConfig;
 import io.quarkiverse.aitelemetry.langfuse.testcontainers.config.LangfuseContainerConfig;
-import io.quarkus.deployment.IsProduction;
-import io.quarkus.deployment.annotations.BuildProducer;
 import io.quarkus.deployment.annotations.BuildStep;
-import io.quarkus.deployment.annotations.BuildSteps;
 import io.quarkus.deployment.builditem.DevServicesComposeProjectBuildItem;
 import io.quarkus.deployment.builditem.DevServicesResultBuildItem;
-import io.quarkus.deployment.builditem.DockerStatusBuildItem;
-import io.quarkus.deployment.builditem.FeatureBuildItem;
 import io.quarkus.deployment.builditem.LaunchModeBuildItem;
-import io.quarkus.deployment.dev.devservices.DevServicesConfig.Enabled;
 import io.quarkus.devservices.common.ComposeLocator;
 import io.quarkus.devservices.common.ContainerLocator;
 import io.quarkus.runtime.LaunchMode;
 
-@BuildSteps(onlyIfNot = IsProduction.class, onlyIf = Enabled.class)
 public class LangfuseDevServicesProcessor {
     private static final Logger LOG = Logger.getLogger(LangfuseDevServicesProcessor.class);
 
@@ -32,40 +25,30 @@ public class LangfuseDevServicesProcessor {
 
     static final String DEV_SERVICE_LABEL = "quarkus-dev-service-langfuse";
 
-    private static final ContainerLocator LANGFUSE_CONTAINER_LOCATOR = ContainerLocator
-            .locateContainerWithLabels(io.quarkiverse.aitelemetry.langfuse.testcontainers.config.LangfuseConfig.DEFAULT_PORT,
-                    DEV_SERVICE_LABEL);
-
     @BuildStep
-    FeatureBuildItem feature() {
-        return new FeatureBuildItem(FEATURE);
+    ProviderDevServicesBuildItem registerLangfuseDevServices(LangfuseBuildTimeConfig config, LaunchModeBuildItem launchMode,
+            DevServicesComposeProjectBuildItem composeProject) {
+        var devServices = config.devservices();
+
+        return ProviderDevServicesBuildItem.builder()
+                .feature(FEATURE)
+                .config(devServices)
+                .connectionProperty(LangfuseConfig.BASE_URL_KEY)
+                .discovery(() -> discoverOrCreateLangfuseService(composeProject, devServices, launchMode.getLaunchMode()))
+                .build();
     }
 
-    @BuildStep
-    void startLangfuseDevServices(
-            LaunchModeBuildItem launchMode,
-            DockerStatusBuildItem dockerStatusBuildItem,
+    private static DevServicesResultBuildItem discoverOrCreateLangfuseService(
             DevServicesComposeProjectBuildItem composeProjectBuildItem,
-            LangfuseBuildTimeConfig langfuseBuildTimeConfig,
-            BuildProducer<DevServicesResultBuildItem> devServicesResult) {
-
-        var langfuseDevServicesConfig = langfuseBuildTimeConfig.devservices();
-
-        if (!langfuseDevServicesDisabled(dockerStatusBuildItem, langfuseDevServicesConfig)) {
-            var devServicesResultBuildItem = discoverRunningService(composeProjectBuildItem, langfuseDevServicesConfig,
-                    launchMode.getLaunchMode());
-
-            devServicesResult.produce(devServicesResultBuildItem);
-        }
-    }
-
-    private static DevServicesResultBuildItem discoverRunningService(DevServicesComposeProjectBuildItem composeProjectBuildItem,
             LangfuseDevServicesConfig devServicesConfig,
             LaunchMode launchMode) {
 
         var langfuseContainerConfig = devServicesConfig.toLangfuseContainerConfig();
 
-        return LANGFUSE_CONTAINER_LOCATOR
+        return ContainerLocator
+                .locateContainerWithLabels(
+                        io.quarkiverse.aitelemetry.langfuse.testcontainers.config.LangfuseConfig.DEFAULT_PORT,
+                        DEV_SERVICE_LABEL)
                 .locateContainer(devServicesConfig.serviceName(), devServicesConfig.shared(), launchMode)
                 .or(() -> ComposeLocator.locateContainer(composeProjectBuildItem,
                         List.of(devServicesConfig.langfuse().imageName()),
@@ -91,37 +74,6 @@ public class LangfuseDevServicesProcessor {
                         .postStartHook(container -> devServiceStarted(container, langfuseContainerConfig))
                         .configProvider(QuarkusLangfuseContainer.getExposedConfig(devServicesConfig))
                         .build());
-    }
-
-    private static boolean langfuseDevServicesDisabled(DockerStatusBuildItem dockerStatusBuildItem,
-            LangfuseDevServicesConfig devServicesConfig) {
-        if (isLangfuseRunning()) {
-            LOG.infof("Not starting Langfuse dev services container as it is already running on port %d",
-                    io.quarkiverse.aitelemetry.langfuse.testcontainers.config.LangfuseConfig.DEFAULT_PORT);
-            return true;
-        }
-
-        if (!devServicesConfig.enabled()) {
-            // explicitly disabled
-            LOG.info("Not starting devservices for langfuse as it has been disabled in the config");
-            return true;
-        }
-
-        if (!dockerStatusBuildItem.isContainerRuntimeAvailable()) {
-            LOG.warn("Please get a working container runtime");
-            return true;
-        }
-
-        return false;
-    }
-
-    private static boolean isLangfuseRunning() {
-        try (var s = new Socket("localhost",
-                io.quarkiverse.aitelemetry.langfuse.testcontainers.config.LangfuseConfig.DEFAULT_PORT)) {
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
     }
 
     private static void devServiceStarted(QuarkusLangfuseContainer container, LangfuseContainerConfig config) {

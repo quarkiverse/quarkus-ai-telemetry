@@ -27,7 +27,9 @@ public interface LangfuseConfig {
     String SECRET_KEY = "quarkus.ai-telemetry.langfuse.secret-key";
 
     /**
-     * The base URL of the Langfuse server
+     * The base URL of the Langfuse server. Setting this property in the application skips
+     * Langfuse Dev Services discovery and startup in dev and test modes, even for a localhost URL.
+     * Supply both the public key and the secret key for that project.
      */
     String baseUrl();
 

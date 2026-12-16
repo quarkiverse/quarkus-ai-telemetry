@@ -6,17 +6,25 @@ import static io.quarkiverse.aitelemetry.core.deployment.DevServicesActivation.R
 import static io.quarkiverse.aitelemetry.core.deployment.DevServicesActivation.START_DISCOVERY;
 import static io.quarkiverse.aitelemetry.core.deployment.ExampleProvider.BASE_URL_KEY;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.fail;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import org.eclipse.microprofile.config.spi.ConfigProviderResolver;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import io.quarkiverse.aitelemetry.core.deployment.config.ProviderDevServicesConfig;
+import io.quarkus.deployment.IsDockerWorking;
+import io.quarkus.deployment.builditem.DevServicesResultBuildItem;
+import io.quarkus.deployment.builditem.DockerStatusBuildItem;
+import io.quarkus.deployment.builditem.FeatureBuildItem;
 import io.smallrye.config.SmallRyeConfig;
 
 class DevServicesActivationTests {
@@ -55,6 +63,85 @@ class DevServicesActivationTests {
     @ParameterizedTest
     @MethodSource("connectionSettings")
     void checksEachConnectionPropertyIndependently(Map<String, String> properties, DevServicesActivation expected) {
+        withProviderSettings(properties, services -> {
+            assertThat(DevServicesActivation.evaluate(services, BASE_URL_KEY, () -> true))
+                    .isEqualTo(expected);
+            assertThat(DevServicesActivation.evaluate(services, "other.base-url", () -> true))
+                    .isEqualTo(START_DISCOVERY);
+        });
+    }
+
+    @Test
+    void discoversOnlyEligibleProvidersAndRegistersEveryFeature() {
+        withProviderSettings(Map.of(BASE_URL_KEY, LOCAL_URL), services -> {
+            var disabled = ExampleProvider.createBuildTimeConfig(Map.of("quarkus.ai-telemetry.devservices.enabled", "false"))
+                    .devservices();
+            var providers = List.of(
+                    providerExpectingNoDiscovery("example", services, BASE_URL_KEY),
+                    registerProvider("other", services, "other.base-url"),
+                    providerExpectingNoDiscovery("disabled", disabled, "disabled.base-url"),
+                    registerProvider("another", services, "another.base-url"));
+            var processor = new AiTelemetryDevServicesProcessor();
+            var results = new ArrayList<DevServicesResultBuildItem>();
+
+            assertThat(processor.registerDevServicesFeatures(providers))
+                    .extracting(FeatureBuildItem::getName)
+                    .containsExactlyInAnyOrder("example", "other", "disabled", "another");
+
+            processor.startDevServices(providers, runtimeStatus(true), results::add);
+
+            assertThat(results)
+                    .extracting(DevServicesResultBuildItem::getName)
+                    .containsExactlyInAnyOrder("other", "another");
+        });
+    }
+
+    @Test
+    void skipsDiscoveryWhenTheRuntimeIsUnavailable() {
+        withProviderSettings(Map.of(), services -> {
+            var provider = providerExpectingNoDiscovery("example", services, BASE_URL_KEY);
+            var results = new ArrayList<DevServicesResultBuildItem>();
+
+            var processor = new AiTelemetryDevServicesProcessor();
+            processor.startDevServices(List.of(provider), runtimeStatus(false), results::add);
+
+            assertThat(results)
+                    .isEmpty();
+        });
+    }
+
+    private static ProviderDevServicesBuildItem providerExpectingNoDiscovery(String feature, ProviderDevServicesConfig services,
+            String connectionProperty) {
+        return registerProvider(feature, services, connectionProperty)
+                .toBuilder()
+                .discovery(() -> fail("Unexpected discovery for %s", feature))
+                .build();
+    }
+
+    private static ProviderDevServicesBuildItem registerProvider(String feature, ProviderDevServicesConfig services,
+            String connectionProperty) {
+        return ProviderDevServicesBuildItem.builder()
+                .feature(feature)
+                .config(services)
+                .connectionProperty(connectionProperty)
+                .discovery(() -> DevServicesResultBuildItem.discovered()
+                        .feature(feature)
+                        .containerId(feature)
+                        .config(Map.of())
+                        .build())
+                .build();
+    }
+
+    private static DockerStatusBuildItem runtimeStatus(boolean isAvailable) {
+        return new DockerStatusBuildItem(new IsDockerWorking() {
+            @Override
+            public boolean getAsBoolean() {
+                return isAvailable;
+            }
+        });
+    }
+
+    private static void withProviderSettings(Map<String, String> properties, Consumer<ProviderDevServicesConfig> assertions) {
         var config = ExampleProvider.createBuildTimeMappings(properties);
         var services = config.getConfigMapping(ExampleProvider.BuildTimeConfig.class)
                 .devservices();
@@ -68,10 +155,7 @@ class DevServicesActivationTests {
         resolver.registerConfig(config, loader);
         try {
             thread.setContextClassLoader(loader);
-            assertThat(DevServicesActivation.evaluate(services, BASE_URL_KEY, () -> true))
-                    .isEqualTo(expected);
-            assertThat(DevServicesActivation.evaluate(services, "other.base-url", () -> true))
-                    .isEqualTo(START_DISCOVERY);
+            assertions.accept(services);
         } finally {
             thread.setContextClassLoader(original);
             resolver.releaseConfig(config);

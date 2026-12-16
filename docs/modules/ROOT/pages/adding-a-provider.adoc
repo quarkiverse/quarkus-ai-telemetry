@@ -179,7 +179,7 @@ An explicit provider value overrides the expression. Otherwise the expression re
 See xref:all-config.adoc[All Configuration Options] for the defaults.
 
 The examples below adapt the mappings from core's test provider for use in a Quarkus extension.
-Langfuse uses this pattern for `otel.enabled`. Its Dev Services settings and runtime span filter remain provider-specific.
+Langfuse uses this pattern for `devservices.enabled`, `devservices.shared` and `otel.enabled`. Its runtime span filter remains provider-specific.
 
 === Build Time
 
@@ -215,14 +215,38 @@ public interface ExampleBuildTimeConfig {
 }
 ----
 
-* Gate the Dev Services processor with `@BuildSteps(onlyIfNot = IsProduction.class, onlyIf = DevServicesConfig.Enabled.class)`.
-An enabled provider cannot override `quarkus.devservices.enabled=false`.
-* Call `DevServicesActivation.evaluate(config.devservices(), "quarkus.ai-telemetry.example.base-url", dockerStatus::isContainerRuntimeAvailable)` from the build step.
-Use the property that selects your provider's connection. A nonempty value in the active configuration, including an unexpanded expression, suppresses discovery before the runtime check.
-Warn about an unavailable container runtime only for `RUNTIME_UNAVAILABLE`.
-* Proceed with discovery only for `START_DISCOVERY`. In dev mode, use `devservices().shared()` to decide whether to look for a container labeled with `devservices().serviceName()`.
-* Register trace export only when the provider's `otel().enabled()` is true and the `OpenTelemetryAvailableBuildItem` is present with tracing enabled.
+Register trace export only when the provider's `otel().enabled()` is true and the `OpenTelemetryAvailableBuildItem` is present with tracing enabled.
 The core default `${quarkus.otel.enabled:true}` can evaluate to true even without the extension, so always check the build item.
+
+==== Register Dev Services
+
+Return one `io.quarkiverse.aitelemetry.core.deployment.ProviderDevServicesBuildItem` from the provider's deployment module.
+Pass the name of the property that selects an external connection. Keep provider-specific dependencies such as Compose in this build step.
+
+[source,java]
+----
+@BuildStep
+ProviderDevServicesBuildItem registerExampleDevServices(ExampleBuildTimeConfig config,
+        LaunchModeBuildItem launchMode, DevServicesComposeProjectBuildItem composeProject) {
+    var services = config.devservices();
+
+    return ProviderDevServicesBuildItem.builder()
+            .feature("example-dev-service")
+            .config(services)
+            .connectionProperty("quarkus.ai-telemetry.example.base-url")
+            .discovery(() -> discoverOrCreateExampleService(composeProject, services, launchMode.getLaunchMode()))
+            .build();
+}
+----
+
+Core registers the feature in dev and test modes when Quarkus enables Dev Services.
+It checks each provider's effective enablement, application connection and container runtime availability in order.
+A nonempty connection property in the active configuration, including an unexpanded expression, skips discovery before the runtime check.
+An enabled provider cannot override `quarkus.devservices.enabled=false`.
+
+Implement `discoverOrCreateExampleService` in the provider. Defer locator calls and container configuration until core invokes this callback.
+Use `services.shared()` and `services.serviceName()` for label lookup in dev mode. Keep Compose discovery independent.
+Return a discovered or lazy owned `DevServicesResultBuildItem` with the same feature name. Quarkus manages startup and shutdown.
 
 === Runtime
 

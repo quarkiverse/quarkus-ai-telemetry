@@ -2,30 +2,21 @@ package io.quarkiverse.aitelemetry.langfuse.deployment.devservices.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.Duration;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
 import io.quarkiverse.aitelemetry.langfuse.testcontainers.config.LangfuseConfig;
-import io.quarkus.runtime.configuration.DurationConverter;
-import io.smallrye.config.PropertiesConfigSource;
-import io.smallrye.config.SmallRyeConfigBuilder;
 
 class ImageVersionConfigTests {
-    private static LangfuseDevServicesConfig config(Map<String, String> properties) {
-        return new SmallRyeConfigBuilder()
-                .addDefaultInterceptors()
-                .withConverter(Duration.class, 100, new DurationConverter())
-                .withMapping(LangfuseDevServicesConfig.class, "quarkus.ai-telemetry.langfuse.devservices")
-                .withSources(new PropertiesConfigSource(properties, "test", 100))
-                .build()
-                .getConfigMapping(LangfuseDevServicesConfig.class, "quarkus.ai-telemetry.langfuse.devservices");
+    private static LangfuseDevServicesConfig createDevServicesConfig(Map<String, String> properties) {
+        return LangfuseDevServicesMappings.fromProperties(properties)
+                .langfuse();
     }
 
     @Test
     void defaultsToTheVersionTheClientWasGeneratedFrom() {
-        var config = config(Map.of());
+        var config = createDevServicesConfig(Map.of());
 
         assertThat(config.langfuse().imageVersion())
                 .isEqualTo(LangfuseConfig.SERVER_VERSION);
@@ -39,7 +30,8 @@ class ImageVersionConfigTests {
 
     @Test
     void imageVersionMovesTheServerAndTheWorkerTogether() {
-        var config = config(Map.of("quarkus.ai-telemetry.langfuse.devservices.langfuse.image-version", "4.55.0"));
+        var config = createDevServicesConfig(
+                Map.of("quarkus.ai-telemetry.langfuse.devservices.langfuse.image-version", "4.55.0"));
 
         assertThat(config.langfuse().imageName())
                 .isEqualTo("docker.io/langfuse/langfuse:4.55.0");
@@ -50,7 +42,7 @@ class ImageVersionConfigTests {
 
     @Test
     void explicitImageNamesTakePrecedenceOverImageVersion() {
-        var config = config(Map.of(
+        var config = createDevServicesConfig(Map.of(
                 "quarkus.ai-telemetry.langfuse.devservices.langfuse.image-version", "4.55.0",
                 "quarkus.ai-telemetry.langfuse.devservices.langfuse.image-name", "registry.example.com/lf/langfuse:custom",
                 "quarkus.ai-telemetry.langfuse.devservices.worker.image-name", "registry.example.com/lf/worker:custom"));

@@ -12,10 +12,18 @@ These settings leave detection unchanged. Extend `ProviderDevServicesConfig` in 
 own `@WithDefault`. See [Adding a Provider](../../docs/modules/ROOT/pages/adding-a-provider.adoc)
 for an example.
 
-Call `DevServicesActivation.evaluate` from the provider's Dev Services build step after Quarkus
-applies its launch mode and Dev Services conditions. Pass the provider's settings, the connection
-property name and `dockerStatus::isContainerRuntimeAvailable`. Only `START_DISCOVERY` permits
-discovery. Warn about the container runtime only for `RUNTIME_UNAVAILABLE`.
+## Dev Services
+
+Return one `ProviderDevServicesBuildItem` from your provider's build step. Supply the feature name,
+the mapped Dev Services group, the connection property name and a lazy discovery callback.
+Keep locator calls, container settings and construction of the Quarkus service result in the callback.
+
+Core consumes these registrations in dev and test modes when Quarkus enables Dev Services.
+It registers each feature separately from its service result. For each provider, core checks
+enablement, the application connection and runtime availability in order. Only eligible providers
+run discovery. A configured connection for one provider leaves the others free to start.
+
+## Optional integrations
 
 Inject each conditional build item as `Optional<T>` in the provider's `@BuildStep` method.
 The step can still run when the optional is empty. Check for the item before registering behavior
