@@ -12,6 +12,11 @@ These settings leave detection unchanged. Extend `ProviderDevServicesConfig` in 
 own `@WithDefault`. See [Adding a Provider](../../docs/modules/ROOT/pages/adding-a-provider.adoc)
 for an example.
 
+Call `DevServicesActivation.evaluate` from the provider's Dev Services build step after Quarkus
+applies its launch mode and Dev Services conditions. Pass the provider's settings, the connection
+property name and `dockerStatus::isContainerRuntimeAvailable`. Only `START_DISCOVERY` permits
+discovery. Warn about the container runtime only for `RUNTIME_UNAVAILABLE`.
+
 Inject each conditional build item as `Optional<T>` in the provider's `@BuildStep` method.
 The step can still run when the optional is empty. Check for the item before registering behavior
 that requires the integration.

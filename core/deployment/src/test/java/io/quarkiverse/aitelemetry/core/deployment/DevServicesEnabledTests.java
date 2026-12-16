@@ -12,12 +12,20 @@ class DevServicesEnabledTests extends BaseAiTelemetryTests {
     @RegisterExtension
     static final QuarkusExtensionTest extensionTest = withDevServicesConsumer(canStart -> assertThat(canStart)
             .isTrue())
-            .overrideConfigKey("quarkus.devservices.enabled", "true");
+            .overrideConfigKey("quarkus.devservices.enabled", "true")
+            .overrideRuntimeConfigKey(ExampleProvider.BASE_URL_KEY, "http://localhost:31849");
 
     @Test
     void permitsProviderOptInWhenQuarkusEnablesDevServices() {
         assertThat(ConfigProvider.getConfig()
                 .getValue("quarkus.devservices.enabled", Boolean.class))
                 .isTrue();
+    }
+
+    @Test
+    void permitsDiscoveryWhenTheConnectionIsSuppliedOnlyAtRuntime() {
+        assertThat(ConfigProvider.getConfig()
+                .getValue(ExampleProvider.BASE_URL_KEY, String.class))
+                .isEqualTo("http://localhost:31849");
     }
 }

@@ -9,6 +9,7 @@ import java.util.function.Consumer;
 
 import org.eclipse.microprofile.config.ConfigProvider;
 import org.eclipse.microprofile.config.spi.ConfigSource;
+import org.jboss.shrinkwrap.api.asset.StringAsset;
 
 import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigBuilder;
 import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory;
@@ -23,6 +24,7 @@ import io.quarkus.deployment.builditem.RunTimeConfigBuilderBuildItem;
 import io.quarkus.deployment.dev.devservices.DevServicesConfig;
 import io.quarkus.maven.dependency.ArtifactKey;
 import io.quarkus.test.QuarkusExtensionTest;
+import io.smallrye.config.Config;
 
 abstract class BaseAiTelemetryTests {
     static final ArtifactKey OPEN_TELEMETRY = ArtifactKey.of("io.quarkus", "quarkus-opentelemetry");
@@ -152,24 +154,31 @@ abstract class BaseAiTelemetryTests {
 
     static QuarkusExtensionTest withDevServicesConsumer(Consumer<Boolean> assertion) {
         return new QuarkusExtensionTest()
-                .withEmptyApplication()
+                .withApplicationRoot(archive -> archive.addAsManifestResource(
+                        new StringAsset(ExampleProvider.BuildTimeConfig.class.getName()), "quarkus-config-roots.list"))
+                .setAllowTestClassOutsideDeployment(true)
                 .overrideConfigKey("quarkus.otel.exporter.otlp.enabled", "false")
+                .overrideConfigKey("quarkus.ai-telemetry.devservices.enabled", "false")
+                .overrideConfigKey("quarkus.ai-telemetry.example.devservices.enabled", "true")
+                .overrideConfigKey("quarkus.ai-telemetry.devservices.shared", "false")
                 .addBuildChainCustomizer(chain -> registerDevServicesConsumer(chain, assertion));
     }
 
     private static void registerDevServicesConsumer(BuildChainBuilder chain, Consumer<Boolean> assertion) {
         chain.addBuildStep(context -> {
-            var provider = ExampleProvider.createBuildTimeConfig(Map.of(
-                    "quarkus.ai-telemetry.devservices.enabled", "false",
-                    "quarkus.ai-telemetry.example.devservices.enabled", "true"));
-            var isProviderEnabled = provider.devservices()
-                    .enabled();
-            assertThat(isProviderEnabled)
+            var services = Config.get()
+                    .getConfigMapping(ExampleProvider.BuildTimeConfig.class)
+                    .devservices();
+            assertThat(services.enabled())
                     .isTrue();
+            assertThat(services.shared())
+                    .isFalse();
 
             var gate = context.consume(BooleanSupplierFactoryBuildItem.class)
                     .get(DevServicesConfig.Enabled.class);
-            assertion.accept(gate.getAsBoolean() && isProviderEnabled);
+            var canDiscover = gate.getAsBoolean() && (DevServicesActivation.evaluate(services,
+                    ExampleProvider.BASE_URL_KEY, () -> true) == DevServicesActivation.START_DISCOVERY);
+            assertion.accept(canDiscover);
             context.produce(new DevServicesConsumerBuildItem());
         })
                 .consumes(BooleanSupplierFactoryBuildItem.class)

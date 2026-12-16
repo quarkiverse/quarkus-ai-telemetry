@@ -216,8 +216,11 @@ public interface ExampleBuildTimeConfig {
 ----
 
 * Gate the Dev Services processor with `@BuildSteps(onlyIfNot = IsProduction.class, onlyIf = DevServicesConfig.Enabled.class)`.
-Check the provider's `devservices().enabled()` before startup. In dev mode, use `devservices().shared()` to decide whether to look for a container labeled with `devservices().serviceName()`.
 An enabled provider cannot override `quarkus.devservices.enabled=false`.
+* Call `DevServicesActivation.evaluate(config.devservices(), "quarkus.ai-telemetry.example.base-url", dockerStatus::isContainerRuntimeAvailable)` from the build step.
+Use the property that selects your provider's connection. A nonempty value in the active configuration, including an unexpanded expression, suppresses discovery before the runtime check.
+Warn about an unavailable container runtime only for `RUNTIME_UNAVAILABLE`.
+* Proceed with discovery only for `START_DISCOVERY`. In dev mode, use `devservices().shared()` to decide whether to look for a container labeled with `devservices().serviceName()`.
 * Register trace export only when the provider's `otel().enabled()` is true and the `OpenTelemetryAvailableBuildItem` is present with tracing enabled.
 The core default `${quarkus.otel.enabled:true}` can evaluate to true even without the extension, so always check the build item.
 
