@@ -61,6 +61,7 @@ class BothIntegrationsAbsentTests extends BaseAiTelemetryTests {
                     .containsKeys("quarkus.ai-telemetry.devservices.enabled",
                             "quarkus.ai-telemetry.devservices.shared",
                             "quarkus.ai-telemetry.otel.enabled",
+                            "quarkus.ai-telemetry.otel.export-target",
                             "quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled");
             context.produce(new BuildTimeConfigConsumerBuildItem());
         })

@@ -3,7 +3,8 @@ package io.quarkiverse.aitelemetry.core.deployment;
 import java.util.Map;
 
 import io.quarkiverse.aitelemetry.core.config.AiTelemetryConfig;
-import io.quarkiverse.aitelemetry.core.config.SpanFilterType;
+import io.quarkiverse.aitelemetry.core.config.ExportTarget;
+import io.quarkiverse.aitelemetry.core.config.ProviderOtelConfig;
 import io.quarkiverse.aitelemetry.core.deployment.config.AiTelemetryBuildTimeConfig;
 import io.quarkiverse.aitelemetry.core.deployment.config.ProviderDevServicesConfig;
 import io.quarkus.runtime.annotations.ConfigPhase;
@@ -36,16 +37,18 @@ final class ExampleProvider {
         interface OpenTelemetry {
             @WithDefault("${quarkus.ai-telemetry.otel.enabled}")
             boolean enabled();
+
+            @WithDefault("${quarkus.ai-telemetry.otel.export-target}")
+            ExportTarget exportTarget();
         }
     }
 
+    @ConfigRoot(phase = ConfigPhase.RUN_TIME)
     @ConfigMapping(prefix = "quarkus.ai-telemetry.example")
     interface RuntimeConfig {
         OpenTelemetry otel();
 
-        interface OpenTelemetry {
-            @WithDefault("${quarkus.ai-telemetry.otel.span-filter}")
-            SpanFilterType spanFilter();
+        interface OpenTelemetry extends ProviderOtelConfig {
         }
     }
 
@@ -64,12 +67,16 @@ final class ExampleProvider {
     }
 
     static RuntimeConfig createRuntimeConfig(Map<String, String> properties) {
+        return createRuntimeMappings(properties)
+                .getConfigMapping(RuntimeConfig.class);
+    }
+
+    static SmallRyeConfig createRuntimeMappings(Map<String, String> properties) {
         return new SmallRyeConfigBuilder()
                 .addDefaultInterceptors()
                 .withMapping(AiTelemetryConfig.class)
                 .withMapping(RuntimeConfig.class)
                 .withSources(new PropertiesConfigSource(properties, "test", 100))
-                .build()
-                .getConfigMapping(RuntimeConfig.class);
+                .build();
     }
 }

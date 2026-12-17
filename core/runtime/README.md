@@ -10,8 +10,11 @@ trace SDK and incubating semantic conventions through the optional `quarkus-open
 Applications need that extension for trace export.
 
 `AiTelemetryConfig` maps `quarkus.ai-telemetry.otel.span-filter` at runtime.
-Providers can inherit this `SpanFilterType` setting to select AI spans and their ancestors (`AI_ONLY`, the default)
-or all spans (`ALL`). Each provider decides when to apply the filter.
+Extend `ProviderOtelConfig` under the provider's `otel` group to inherit this `SpanFilterType` setting
+for an additional exporter. It selects AI spans and their ancestors (`AI_ONLY`, the default) or all spans (`ALL`).
+The TLS configuration name and `OtlpProxyOptionsConfig` stay under the provider's prefix.
+The TLS name falls back to `quarkus.otel.exporter.otlp.traces.tls-configuration-name`.
+Proxy use defaults to disabled independently of the Quarkus OTLP exporter.
 
 When registered at deployment time,
 [`LangChain4jTracingConfigBuilder`](src/main/java/io/quarkiverse/aitelemetry/core/langchain4j/LangChain4jTracingConfigBuilder.java)

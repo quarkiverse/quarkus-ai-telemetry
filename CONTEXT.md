@@ -51,7 +51,7 @@ Providers [inherit individual defaults](docs/modules/ROOT/pages/adding-a-provide
 An explicit provider value wins over a shared value, which in turn wins over the built-in default.
 Langfuse inherits the Dev Services flags independently through `ProviderDevServicesConfig`. It also inherits `quarkus.ai-telemetry.otel.enabled` for both export targets. Its runtime span filter remains provider-specific.
 
-- At build time, `AiTelemetryBuildTimeConfig` supplies Dev Services enablement and sharing and the OpenTelemetry export preference. Quarkus can still disable Dev Services or tracing independently.
+- At build time, `AiTelemetryBuildTimeConfig` supplies Dev Services enablement and sharing, trace export enablement and the default `ExportTarget`. Providers can inherit `otel.export-target` independently of `otel.enabled`. Quarkus can still disable Dev Services or tracing independently.
 - Providers register Dev Services through `ProviderDevServicesBuildItem`. In dev and test modes with Quarkus Dev Services enabled, core registers features and checks each provider's effective enablement, application connection property and container runtime availability in order.
 - Only eligible providers run their discovery callback. The shared flag controls label lookup in dev mode. Providers handle Compose discovery separately and Quarkus manages reuse on reload.
 - At runtime, `AiTelemetryConfig` supplies the span filter. Providers own filtering and export.
@@ -60,7 +60,7 @@ Langfuse inherits the Dev Services flags independently through `ProviderDevServi
 Keep connection details, credentials, ingestion endpoints, Dev Services names and API operation limits with the provider. They identify a destination, discovery label or API contract.
 Langfuse's connect and read timeouts each fall back to its one-minute client timeout. Share these settings only when another client uses the same semantics and fallback rules.
 Request and response logging and pretty printing depend on which bodies the client exposes and how it formats them.
-Revisit TLS and proxy settings in [#251](https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251). Langfuse's dedicated exporter uses the TLS registry and provider proxy options, while `LANGFUSE_ONLY` uses Quarkus OTLP settings.
+Providers can extend `ProviderOtelConfig` to inherit the span filter and configure TLS and proxy options under their own prefix. Only the TLS name falls back to the Quarkus OTLP traces exporter. Langfuse still maps its own export target and transport settings.
 
 There is no `quarkus.ai-telemetry.enabled` switch. Disabling automatic export and capture defaults would still leave CDI clients and operations available for API calls. They need a base URL and project keys, which Dev Services can supply independently.
 Disabling a whole provider would also skip Dev Services and credential validation and remove the beans, potentially breaking existing injection points. Keep separate controls until a use case establishes which behavior applications need.

@@ -350,7 +350,7 @@ An explicit provider value overrides the expression. Otherwise the expression re
 See xref:all-config.adoc[All Configuration Options] for the defaults.
 
 The examples below adapt the mappings from core's test provider for use in a Quarkus extension.
-Langfuse uses this pattern for `devservices.enabled`, `devservices.shared` and `otel.enabled`. Its runtime span filter remains provider-specific.
+Langfuse uses this pattern for `devservices.enabled`, `devservices.shared` and `otel.enabled`. Its export target and runtime span filter remain provider-specific.
 
 === Build Time
 
@@ -382,12 +382,20 @@ public interface ExampleBuildTimeConfig {
         /** Whether the example provider should export traces. */
         @WithDefault("${quarkus.ai-telemetry.otel.enabled}")
         boolean enabled();
+
+        /** Which exporter the example provider uses. */
+        @WithDefault("${quarkus.ai-telemetry.otel.export-target}")
+        ExportTarget exportTarget();
     }
 }
 ----
 
 Register trace export only when the provider's `otel().enabled()` is true and the `OpenTelemetryAvailableBuildItem` is present with tracing enabled.
 The core default `${quarkus.otel.enabled:true}` can evaluate to true even without the extension, so always check the build item.
+
+Use `io.quarkiverse.aitelemetry.core.config.ExportTarget` for the provider's build-time choice.
+`ADDITIONAL_EXPORTER` (the default) adds a dedicated exporter alongside the application's exporters.
+Only one active provider can select `DEFAULT_EXPORTER` to configure the built-in Quarkus OTLP exporter.
 
 ==== Register Dev Services
 
@@ -453,25 +461,28 @@ This keeps a new application URL from inheriting the previous service's keys.
 
 === Runtime
 
-In the runtime module, inherit the filter from `io.quarkiverse.aitelemetry.core.config.AiTelemetryConfig`.
-Use `io.quarkiverse.aitelemetry.core.config.SpanFilterType` for the provider setting.
+Extend `io.quarkiverse.aitelemetry.core.config.ProviderOtelConfig` in the runtime module.
+The group inherits `quarkus.ai-telemetry.otel.span-filter` and exposes provider-specific TLS and proxy settings.
+Keep authentication and the ingestion path in the provider module.
 
 [source,java]
 ----
 @ConfigRoot(phase = ConfigPhase.RUN_TIME)
 @ConfigMapping(prefix = "quarkus.ai-telemetry.example")
 public interface ExampleConfig {
+    /** Runtime settings for the example provider's additional exporter. */
     OpenTelemetry otel();
 
     @ConfigGroup
-    interface OpenTelemetry {
-        @WithDefault("${quarkus.ai-telemetry.otel.span-filter}")
-        SpanFilterType spanFilter();
+    interface OpenTelemetry extends ProviderOtelConfig {
     }
 }
 ----
 
-Honor `quarkus.otel.sdk.disabled` at runtime. When exporting, use `otel().spanFilter()` to select AI spans and their ancestors (`AI_ONLY`) or all spans (`ALL`).
+Honor `quarkus.otel.sdk.disabled` at runtime. For an additional exporter, use `otel().spanFilter()` to select AI spans and their ancestors (`AI_ONLY`) or all spans (`ALL`).
+`quarkus.ai-telemetry.example.otel.tls-configuration-name` falls back to `quarkus.otel.exporter.otlp.traces.tls-configuration-name` for HTTPS.
+Configure the proxy independently under `quarkus.ai-telemetry.example.otel.proxy-options.*`. It defaults to disabled.
+The built-in exporter uses Quarkus OTLP settings and ignores the provider's runtime filter and transport options.
 See the xref:index.adoc#shared-defaults[example application properties] for both phases.
 
 [#capture-defaults]

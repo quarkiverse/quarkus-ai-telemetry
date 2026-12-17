@@ -1,5 +1,6 @@
 package io.quarkiverse.aitelemetry.core.deployment.config;
 
+import io.quarkiverse.aitelemetry.core.config.ExportTarget;
 import io.quarkus.runtime.annotations.ConfigGroup;
 import io.smallrye.config.WithDefault;
 
@@ -16,4 +17,12 @@ public interface AiTelemetryOtelBuildTimeConfig {
      */
     @WithDefault("${quarkus.otel.enabled:true}")
     boolean enabled();
+
+    /**
+     * Which exporter participating providers use unless they override this setting.
+     * {@code ADDITIONAL_EXPORTER} adds a dedicated exporter for each provider.
+     * {@code DEFAULT_EXPORTER} configures the built-in Quarkus OTLP exporter for a single active provider.
+     */
+    @WithDefault("ADDITIONAL_EXPORTER")
+    ExportTarget exportTarget();
 }

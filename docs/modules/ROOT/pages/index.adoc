@@ -73,6 +73,10 @@ quarkus.ai-telemetry.langfuse.otel.enabled=true
 Both settings take effect at build time and require OpenTelemetry tracing for export.
 Enabling Langfuse also requests capture defaults, even when the shared export preference is off.
 
+Providers can also inherit `quarkus.ai-telemetry.otel.export-target` at build time.
+The default `ADDITIONAL_EXPORTER` adds a dedicated exporter. `DEFAULT_EXPORTER` selects the built-in Quarkus OTLP exporter for one provider.
+Langfuse still uses its own export target.
+
 WARNING: Prompts, completions, tool arguments and tool results may be visible to every exporter receiving those spans. See xref:langfuse/opentelemetry.adoc#langchain4j-capture[how to control capture independently of export].
 
 [[conversation-id-propagation]]

@@ -70,6 +70,27 @@ endif::add-copy-button-to-env-var[]
 |boolean
 |`+++${quarkus.otel.enabled:true}+++`
 
+a|icon:lock[title=Fixed at build time] [[quarkus-ai-telemetry-core_quarkus-ai-telemetry-otel-export-target]] [.property-path]##link:#quarkus-ai-telemetry-core_quarkus-ai-telemetry-otel-export-target[`+++quarkus.ai-telemetry.otel.export-target+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.ai-telemetry.otel.export-target+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Which exporter participating providers use unless they override this setting. `ADDITIONAL_EXPORTER` adds a dedicated exporter for each provider. `DEFAULT_EXPORTER` configures the built-in Quarkus OTLP exporter for a single active provider.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AI_TELEMETRY_OTEL_EXPORT_TARGET+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AI_TELEMETRY_OTEL_EXPORT_TARGET+++`
+endif::add-copy-button-to-env-var[]
+--
+a|`default-exporter`, `additional-exporter`
+|`+++additional-exporter+++`
+
 a|icon:lock[title=Fixed at build time] [[quarkus-ai-telemetry-core_quarkus-ai-telemetry-langchain4j-tracing-defaults-enabled]] [.property-path]##link:#quarkus-ai-telemetry-core_quarkus-ai-telemetry-langchain4j-tracing-defaults-enabled[`+++quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled+++`]##
 ifdef::add-copy-button-to-config-props[]
 config_property_copy_button:+++quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled+++[]

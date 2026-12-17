@@ -31,6 +31,10 @@ that requires the integration.
 
 ## OpenTelemetry
 
+Providers can inherit `quarkus.ai-telemetry.otel.export-target` at build time independently of `otel.enabled`.
+The default `ADDITIONAL_EXPORTER` adds a dedicated exporter alongside the application's exporters.
+`DEFAULT_EXPORTER` selects the built-in Quarkus OTLP exporter for one active provider.
+
 Core produces `OpenTelemetryAvailableBuildItem` when Quarkus supplies `OpenTelemetrySdkBuildItem`.
 The optional is empty when the OpenTelemetry extension is absent or `quarkus.otel.enabled=false`.
 With OpenTelemetry enabled, `quarkus.otel.traces.enabled=false` leaves the item present and
