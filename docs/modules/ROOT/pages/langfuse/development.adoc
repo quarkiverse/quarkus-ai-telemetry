@@ -41,6 +41,11 @@ The extension automatically configures the `quarkus.ai-telemetry.langfuse.base-u
 
 DevServices initializes the project with `pk-lf-quarkus` and `sk-lf-quarkus`. If you override `quarkus.ai-telemetry.langfuse.devservices.langfuse.public-key` or `quarkus.ai-telemetry.langfuse.devservices.langfuse.secret-key`, keep the `pk-lf-` and `sk-lf-` prefixes, respectively. Langfuse 4.96.0 and later check these prefixes at startup.
 
+If you set `quarkus.ai-telemetry.langfuse.base-url` during live reload, supply both project keys in your application configuration.
+This applies even when the URL and keys match the values Dev Services previously supplied.
+Quarkus stops a stack it started for your application and leaves a discovered stack running.
+Remove the connection settings to let Dev Services discover or start a stack again.
+
 === Langfuse Server Version
 
 The Langfuse server and worker images are pinned to the Langfuse release whose OpenAPI specification the client is generated from, so the DevServices server always serves the API the extension was built against. The extension moves both images to newer Langfuse releases only after its build, including the integration tests, passes against them.

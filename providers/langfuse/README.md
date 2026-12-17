@@ -313,6 +313,8 @@ In dev and test mode, the extension automatically starts a complete Langfuse sta
 
 No configuration is needed - just add the extension and run `quarkus dev`. The extension automatically configures `quarkus.ai-telemetry.langfuse.base-url`, `quarkus.ai-telemetry.langfuse.public-key`, and `quarkus.ai-telemetry.langfuse.secret-key` to point to the DevServices instance.
 
+If you set `quarkus.ai-telemetry.langfuse.base-url` during live reload, supply both project keys, even when connecting to the same instance. Removing the connection settings lets Dev Services discover or start a stack again.
+
 The Langfuse server and worker images are pinned to the Langfuse release whose OpenAPI specification the client is generated from, so the DevServices server always serves the API the extension was built against. A weekly CI job moves both to newer Langfuse releases once the build passes against them. To run a different release, set `quarkus.ai-telemetry.langfuse.devservices.langfuse.image-version`. It applies to both the server and the worker, so they always stay on the same release. Set `image-name` on either one to use a custom image instead.
 
 ### DevServices Configuration

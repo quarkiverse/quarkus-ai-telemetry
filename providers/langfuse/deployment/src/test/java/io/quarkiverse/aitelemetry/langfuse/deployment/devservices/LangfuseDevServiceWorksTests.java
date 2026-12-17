@@ -6,8 +6,7 @@ import java.time.Duration;
 
 import jakarta.inject.Inject;
 
-import org.jboss.shrinkwrap.api.ShrinkWrap;
-import org.jboss.shrinkwrap.api.spec.JavaArchive;
+import org.eclipse.microprofile.config.ConfigProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -20,7 +19,8 @@ import io.quarkus.test.QuarkusExtensionTest;
 class LangfuseDevServiceWorksTests {
     @RegisterExtension
     static final QuarkusExtensionTest extensionTest = new QuarkusExtensionTest()
-            .setArchiveProducer(() -> ShrinkWrap.create(JavaArchive.class))
+            .withEmptyApplication()
+            .addBuildChainCustomizer(chain -> LangfuseDevServicesChecks.expectOwnedServices(chain, 1))
             .overrideRuntimeConfigKey("quarkus.ai-telemetry.langfuse.log-requests", "true")
             .overrideRuntimeConfigKey("quarkus.ai-telemetry.langfuse.log-responses", "true");
 
@@ -29,6 +29,16 @@ class LangfuseDevServiceWorksTests {
 
     @Inject
     LangfuseConfig config;
+
+    @Test
+    void connectsToTheMappedWebPort() {
+        var settings = ConfigProvider.getConfig();
+        var host = settings.getValue(QuarkusLangfuseContainer.CONFIG_LANGFUSE_HTTP_SERVER, String.class);
+        var port = settings.getValue(QuarkusLangfuseContainer.CONFIG_LANGFUSE_PORT, Integer.class);
+        assertThat(config.baseUrl())
+                .isEqualTo("http://%s:%d".formatted(host, port))
+                .isEqualTo(settings.getValue(QuarkusLangfuseContainer.CONFIG_LANGFUSE_API_ENDPOINT, String.class));
+    }
 
     @Test
     void exposesProjectKeysWithTheRequiredPrefixes() {

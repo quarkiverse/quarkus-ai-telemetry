@@ -263,7 +263,12 @@ class LangfuseDevServicesDiscoveryTests {
                 .isEqualTo(expected.getContainerId());
         assertThat(expected.getMappedPort(3000))
                 .isNotEqualTo(expected.getMappedPort(3001));
-        assertExposedSettings(result.getConfig(), config, expected.getHost(), expected.getMappedPort(port));
+        assertThat(result.getConfig())
+                .containsOnlyKeys(QuarkusLangfuseContainer.CONFIG_LANGFUSE_UI);
+        var settings = LangfuseDevServicesProcessor.provideDiscoveredConnectionSettings(List.of(result), config)
+                .getConfigProvider()
+                .provide(result.getConfig());
+        assertExposedSettings(settings, config, expected.getHost(), expected.getMappedPort(port));
     }
 
     private static void assertExposedSettings(Map<String, String> exposed, LangfuseDevServicesConfig config, String host,

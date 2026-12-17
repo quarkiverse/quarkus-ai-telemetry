@@ -15,20 +15,40 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import org.eclipse.microprofile.config.spi.ConfigProviderResolver;
+import org.jboss.logmanager.Level;
+import org.jboss.logmanager.Logger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import io.quarkiverse.aitelemetry.core.deployment.config.ProviderDevServicesConfig;
 import io.quarkus.deployment.IsDockerWorking;
+import io.quarkus.deployment.IsProduction;
+import io.quarkus.deployment.annotations.BuildSteps;
 import io.quarkus.deployment.builditem.DevServicesResultBuildItem;
 import io.quarkus.deployment.builditem.DockerStatusBuildItem;
 import io.quarkus.deployment.builditem.FeatureBuildItem;
+import io.quarkus.deployment.dev.devservices.DevServicesConfig;
+import io.quarkus.runtime.LaunchMode;
+import io.quarkus.test.InMemoryLogHandler;
 import io.smallrye.config.SmallRyeConfig;
 
 class DevServicesActivationTests {
     private static final String LOCAL_URL = "http://localhost:31849";
+
+    @ParameterizedTest
+    @EnumSource(value = LaunchMode.class, names = { "NORMAL", "RUN" })
+    void excludesProductionModesFromProviderActivation(LaunchMode mode) {
+        var gates = AiTelemetryDevServicesProcessor.class.getAnnotation(BuildSteps.class);
+        assertThat(gates.onlyIfNot())
+                .contains(IsProduction.class);
+        assertThat(gates.onlyIf())
+                .contains(DevServicesConfig.Enabled.class);
+        assertThat(new IsProduction(mode).getAsBoolean())
+                .isTrue();
+    }
 
     @ParameterizedTest
     @MethodSource("activationScenarios")
@@ -97,14 +117,25 @@ class DevServicesActivationTests {
     }
 
     @Test
-    void skipsDiscoveryWhenTheRuntimeIsUnavailable() {
+    void warnsAndSkipsDiscoveryWhenTheRuntimeIsUnavailable() {
         withProviderSettings(Map.of(), services -> {
             var provider = providerExpectingNoDiscovery("example", services, BASE_URL_KEY);
             var results = new ArrayList<DevServicesResultBuildItem>();
 
             var processor = new AiTelemetryDevServicesProcessor();
-            processor.startDevServices(List.of(provider), runtimeStatus(false), results::add);
-
+            var logger = Logger.getLogger(AiTelemetryDevServicesProcessor.class.getName());
+            try (var warnings = new InMemoryLogHandler(record -> record.getLevel().equals(Level.WARN))) {
+                logger.addHandler(warnings);
+                try {
+                    processor.startDevServices(List.of(provider), runtimeStatus(false), results::add);
+                } finally {
+                    logger.removeHandler(warnings);
+                }
+                assertThat(warnings.getRecords())
+                        .singleElement()
+                        .extracting(record -> record.getMessage().formatted(record.getParameters()))
+                        .isEqualTo("Cannot start example because the container runtime is unavailable");
+            }
             assertThat(results)
                     .isEmpty();
         });

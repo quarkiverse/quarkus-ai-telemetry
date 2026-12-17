@@ -2,7 +2,6 @@ package io.quarkiverse.aitelemetry.langfuse.deployment.devservices;
 
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Function;
 
 import org.jboss.logging.Logger;
 
@@ -72,8 +71,16 @@ public class QuarkusLangfuseContainer extends LangfuseContainer implements Start
         stop();
     }
 
+    private static String buildApiEndpoint(String host, int port) {
+        return "http://%s:%d".formatted(host, port);
+    }
+
+    static Map<String, String> getDashboardConfig(String host, int port) {
+        return Map.of(CONFIG_LANGFUSE_UI, buildApiEndpoint(host, port));
+    }
+
     public static Map<String, String> getExposedConfig(LangfuseDevServicesConfig config, String host, int port) {
-        var apiEndpoint = "http://%s:%d".formatted(host, port);
+        var apiEndpoint = buildApiEndpoint(host, port);
 
         return Map.of(
                 CONFIG_LANGFUSE_UI, apiEndpoint,
@@ -85,20 +92,5 @@ public class QuarkusLangfuseContainer extends LangfuseContainer implements Start
                 LangfuseConfig.BASE_URL_KEY, apiEndpoint,
                 LangfuseConfig.PUBLIC_KEY, config.langfuse().publicKey(),
                 LangfuseConfig.SECRET_KEY, config.langfuse().secretKey());
-    }
-
-    public static Map<String, Function<QuarkusLangfuseContainer, String>> getExposedConfig(LangfuseDevServicesConfig config) {
-        Function<QuarkusLangfuseContainer, String> apiEndpointFunction = QuarkusLangfuseContainer::getConnectionInfo;
-
-        return Map.of(
-                CONFIG_LANGFUSE_UI, apiEndpointFunction,
-                CONFIG_LANGFUSE_PORT, c -> Objects.toString(c.getPort()),
-                CONFIG_LANGFUSE_HTTP_SERVER, QuarkusLangfuseContainer::getHost,
-                CONFIG_LANGFUSE_API_ENDPOINT, apiEndpointFunction,
-                CONFIG_LANGFUSE_UI_EMAIL, c -> config.langfuse().initUserEmail(),
-                CONFIG_LANGFUSE_UI_PASSWORD, c -> config.langfuse().initUserPassword(),
-                LangfuseConfig.BASE_URL_KEY, apiEndpointFunction,
-                LangfuseConfig.PUBLIC_KEY, c -> config.langfuse().publicKey(),
-                LangfuseConfig.SECRET_KEY, c -> config.langfuse().secretKey());
     }
 }
