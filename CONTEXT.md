@@ -22,7 +22,7 @@ The project was renamed from `quarkus-langfuse` to `quarkus-ai-telemetry` in [#1
 quarkus-ai-telemetry-parent/
 ├── bom                              # quarkus-ai-telemetry-bom (parentless; manages the runtime and deployment artifacts)
 ├── core/                            # quarkus-ai-telemetry-core-parent
-│   ├── runtime                      # quarkus-ai-telemetry-core (extension metadata, span filter default, GenAI message handling and AI span filtering)
+│   ├── runtime                      # quarkus-ai-telemetry-core (extension metadata, OTLP settings and destinations, GenAI message handling and AI span filtering)
 │   └── deployment                   # quarkus-ai-telemetry-core-deployment (build-time defaults and detection)
 ├── providers/                       # quarkus-ai-telemetry-providers-parent
 │   └── <provider>/                  # quarkus-ai-telemetry-<provider>-parent (today: langfuse)
@@ -56,6 +56,7 @@ Langfuse inherits the Dev Services flags independently through `ProviderDevServi
 - Only eligible providers run their discovery callback. The shared flag controls label lookup in dev mode. Providers handle Compose discovery separately and Quarkus manages reuse on reload.
 - At runtime, `AiTelemetryConfig` supplies the span filter. Providers own filtering and export.
 - Providers can extend `DefaultOtlpConfigBuilder` to supply defaults for Quarkus's built-in OTLP exporter. Core resolves the required connection properties at runtime. A complete connection supplies the endpoint, headers and traces protocol at ordinal 50.
+- For an additional exporter, `OtlpDestination` snapshots the provider's runtime settings and keeps its headers and ordered `OtlpSpanContributor` registrations local to that destination. The provider supplies the base URI and signal path separately.
 - The build-time `langchain4j.tracing.defaults-enabled` switch applies across the application. Core collects `LangChain4jTracingDefaultsRequestBuildItem` requests and registers at most one capture source. It does not recheck the shared export preference because a provider can explicitly opt in. Explicit LangChain4j settings take precedence.
 
 Keep connection details, credentials, ingestion endpoints, Dev Services names and API operation limits with the provider. They identify a destination, discovery label or API contract.

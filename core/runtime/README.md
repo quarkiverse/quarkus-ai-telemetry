@@ -16,6 +16,13 @@ The TLS configuration name and `OtlpProxyOptionsConfig` stay under the provider'
 The TLS name falls back to `quarkus.otel.exporter.otlp.traces.tls-configuration-name`.
 Proxy use defaults to disabled independently of the Quarkus OTLP exporter.
 
+Use [`OtlpDestination.builder()`](src/main/java/io/quarkiverse/aitelemetry/core/otel/OtlpDestination.java)
+to describe an additional exporter. Supply the base URI, signal path and provider configuration.
+Each build snapshots the resolved settings and keeps its own immutable headers and ordered list of
+[`OtlpSpanContributor`](src/main/java/io/quarkiverse/aitelemetry/core/otel/OtlpSpanContributor.java) instances.
+Contributors can enrich completed spans, match additional spans or do both.
+Use `safeLogTarget()` for diagnostics to omit user info, queries and fragments.
+
 For Quarkus's built-in OTLP exporter, providers can extend
 [`DefaultOtlpConfigBuilder`](src/main/java/io/quarkiverse/aitelemetry/core/otel/DefaultOtlpConfigBuilder.java).
 On each runtime configuration build, core resolves the required connection properties before CDI starts.

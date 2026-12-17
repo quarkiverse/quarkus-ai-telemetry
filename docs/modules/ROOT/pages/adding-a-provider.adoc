@@ -174,7 +174,6 @@ Both overloads follow parent IDs within the same trace until a parent is missing
 They return an immutable list in batch order, keeping the first occurrence of each trace ID and span ID pair.
 Core keeps no state between batches. The provider decides when to filter and how to export the result.
 
-[#span-contributor-failures]
 === Register an OTLP Exporter
 
 NOTE: These builders are planned for https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251[#251].
@@ -247,9 +246,20 @@ Core preserves the deployment path and joins it to the signal path with one slas
 For example, `https://example.org/tenant/` and `/v1/traces` produce a request to `/tenant/v1/traces`.
 
 Headers and contributors default to empty.
-At `build()`, core validates the destination before creating the transport, copies the headers and contributor list, and snapshots the filter, TLS and proxy settings.
-Use `toBuilder()` to create a modified copy.
-Keep credentials and raw configuration values out of diagnostic messages.
+At `build()`, core validates the destination and snapshots the resolved filter, TLS name and proxy settings.
+Use `toBuilder()` to modify a copy. It starts with the saved settings and shares the contributor instances.
+Pass a new group to `config(...)` to replace the settings on the copy.
+Use `safeLogTarget()` for diagnostics. It omits user info, queries and fragments. Keep credentials out of paths.
+
+Register each `OtlpSpanContributor` only on the destinations that should receive its attributes.
+Override `contribute` for enrichment, `matchesAdditionalSpan` for extra matches under `AI_ONLY`, or both.
+Calls to `addSpanContributor`, `addSpanContributors(List<T>)` and `addSpanContributors(OtlpSpanContributor...)` append in order.
+The builder copies list and array inputs. Each destination exposes immutable headers and registrations.
+
+Optionally return a `Set<AttributeKey<?>>` from `declaredAttributeKeys()` to catch conflicting declarations at startup.
+If two contributors on the same destination declare the same key name, `build()` fails even when their value types differ.
+Declarations give no priority to a writer. The last write in registration order wins on the destination's copy,
+including for undeclared keys and attributes already present on the span.
 
 === Share Conversation ID Propagation
 
@@ -262,6 +272,7 @@ Leave the copy from parent baggage to core so applications can disable it global
 The provider build item needs no propagation flag.
 LangChain4j capture requests remain independent.
 
+[#span-contributor-failures]
 === Handle span contributor failures
 
 NOTE: This section describes the additional exporter API planned in https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251[#251].
