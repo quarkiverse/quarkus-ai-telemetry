@@ -55,6 +55,7 @@ Langfuse inherits the Dev Services flags independently through `ProviderDevServi
 - Providers register Dev Services through `ProviderDevServicesBuildItem`. In dev and test modes with Quarkus Dev Services enabled, core registers features and checks each provider's effective enablement, application connection property and container runtime availability in order.
 - Only eligible providers run their discovery callback. The shared flag controls label lookup in dev mode. Providers handle Compose discovery separately and Quarkus manages reuse on reload.
 - At runtime, `AiTelemetryConfig` supplies the span filter. Providers own filtering and export.
+- Providers can extend `DefaultOtlpConfigBuilder` to supply defaults for Quarkus's built-in OTLP exporter. Core resolves the required connection properties at runtime. A complete connection supplies the endpoint, headers and traces protocol at ordinal 50.
 - The build-time `langchain4j.tracing.defaults-enabled` switch applies across the application. Core collects `LangChain4jTracingDefaultsRequestBuildItem` requests and registers at most one capture source. It does not recheck the shared export preference because a provider can explicitly opt in. Explicit LangChain4j settings take precedence.
 
 Keep connection details, credentials, ingestion endpoints, Dev Services names and API operation limits with the provider. They identify a destination, discovery label or API contract.

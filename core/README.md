@@ -9,7 +9,7 @@ Each provider decides which defaults to adopt.
 Langfuse inherits Dev Services enablement and sharing as well as the trace export preference (`quarkus.ai-telemetry.otel.enabled`).
 Each provider decides how to render messages, which additional spans to match and when to filter.
 
-- [Runtime](runtime/README.md) supplies extension metadata, the span filter default, provider OTLP settings and a configuration builder for LangChain4j capture defaults. It also resolves GenAI messages and selects AI spans with their ancestors.
+- [Runtime](runtime/README.md) supplies extension metadata, the span filter default, provider OTLP settings and configuration builders for the built-in OTLP exporter and LangChain4j capture. It also resolves GenAI messages and selects AI spans with their ancestors.
 - [Deployment](deployment/README.md) supplies build-time defaults including the export target, coordinates Dev Services for registered providers and exposes build items for optional integrations.
 
 The [BOM](../bom/README.md) manages both JARs.

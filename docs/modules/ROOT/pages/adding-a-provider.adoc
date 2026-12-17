@@ -197,8 +197,11 @@ return ProviderOtlpExporterBuildItem.defaultExporter()
 ----
 
 Give the configuration builder a public no-argument constructor.
-Pass the diagnostic source name and the set of required property names to `super(...)`.
-Core resolves the values at runtime and skips the entire source if any required input is missing or blank.
+Pass a source name that identifies the provider and the set of required property names to `super(...)`.
+Core logs the source name under `io.quarkiverse.aitelemetry.core.otel.config`, so keep it free of connection values.
+Core resolves the inputs on each runtime configuration build before CDI starts.
+If any required input is missing or blank, core skips the entire source and logs the affected property names at DEBUG.
+The immutable input map uses the required property names as keys.
 Implement `endpoint(Map<String, String> inputs)`, `headers(Map<String, String> inputs)` and `protocol()` to return the three OTLP defaults.
 Keep credentials out of build items and logs.
 
