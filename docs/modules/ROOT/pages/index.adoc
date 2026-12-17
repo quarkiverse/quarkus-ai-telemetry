@@ -75,6 +75,26 @@ Enabling Langfuse also requests capture defaults, even when the shared export pr
 
 WARNING: Prompts, completions, tool arguments and tool results may be visible to every exporter receiving those spans. See xref:langfuse/opentelemetry.adoc#langchain4j-capture[how to control capture independently of export].
 
+[[conversation-id-propagation]]
+=== Conversation ID Propagation
+
+NOTE: This setting is planned for https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251[#251].
+
+With OpenTelemetry tracing enabled and at least one active provider, core checks `gen_ai.conversation.id` when each span starts.
+If the span already has an ID, core keeps it. Otherwise, core copies the ID from parent baggage if one is available.
+This happens by default for both export targets, including `DEFAULT_EXPORTER` (formerly `LANGFUSE_ONLY`).
+Every exporter receiving the span can see the ID, even when LangChain4j capture is off.
+
+To disable this copy for the entire application, set the following property at build time.
+
+[source,properties]
+----
+quarkus.ai-telemetry.otel.propagate-conversation-id=false
+----
+
+This leaves trace export, capture settings and IDs supplied by other instrumentation intact.
+There is no provider-specific override.
+
 [[_dev_services_and_span_filtering]]
 === Dev Services
 
@@ -132,7 +152,11 @@ Import the `quarkus-ai-telemetry-bom` to manage the versions of every provider a
 ----
 
 Your provider brings in core transitively.
-See the provider's documentation for installation, configuration and usage, for example xref:langfuse/index.adoc#_installation[Langfuse].
+OpenTelemetry is optional so applications can use provider APIs without installing an application-wide tracing SDK.
+
+*For full tracing support, add `io.quarkus:quarkus-opentelemetry` to your application.*
+Providers need it to export spans, even when the provider's export preference is enabled.
+See the xref:langfuse/index.adoc#_installation[Langfuse installation examples] for Maven and Gradle.
 
 NOTE: See the xref:langfuse/migrating-from-quarkus-langfuse.adoc[migration guide] if you use the legacy `quarkus-langfuse` dependency or reference Langfuse's former LangChain4j configuration classes.
 

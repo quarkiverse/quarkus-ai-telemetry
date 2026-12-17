@@ -29,6 +29,13 @@ This extension integrates Langfuse into the Quarkus ecosystem with the following
 
 Add the `io.quarkiverse.aitelemetry:quarkus-ai-telemetry-langfuse` extension to your build file.
 
+OpenTelemetry is optional so you can use the Langfuse clients, manage prompts and datasets, or record scores without installing an application-wide tracing SDK.
+Dev Services and Dev UI also work without it.
+
+*For full tracing support, add `io.quarkus:quarkus-opentelemetry` alongside the Langfuse extension.*
+Both xref:langfuse/opentelemetry.adoc[export targets] require it.
+Quarkus LangChain4j is optional for export and provides xref:langfuse/opentelemetry.adoc#langchain4j-capture[automatic chat and tool capture] when present.
+
 === Maven
 
 [source,xml,subs=attributes+]
@@ -38,6 +45,12 @@ Add the `io.quarkiverse.aitelemetry:quarkus-ai-telemetry-langfuse` extension to 
     <artifactId>quarkus-ai-telemetry-langfuse</artifactId>
     <version>{project-version}</version>
 </dependency>
+
+<!-- Required for trace export -->
+<dependency>
+    <groupId>io.quarkus</groupId>
+    <artifactId>quarkus-opentelemetry</artifactId>
+</dependency>
 ----
 
 === Gradle
@@ -45,6 +58,9 @@ Add the `io.quarkiverse.aitelemetry:quarkus-ai-telemetry-langfuse` extension to 
 [source,groovy,subs=attributes+]
 ----
 implementation 'io.quarkiverse.aitelemetry:quarkus-ai-telemetry-langfuse:{project-version}'
+
+// Required for trace export
+implementation 'io.quarkus:quarkus-opentelemetry'
 ----
 
 == Next Steps

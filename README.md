@@ -28,7 +28,9 @@ Quarkus extensions for AI observability, tracing and evaluation. Each observabil
 
 Import the `quarkus-ai-telemetry-bom` to manage the versions of every provider artifact, then add the extension of the provider you want. See the provider's README for the exact dependency and its configuration, for example [Langfuse](providers/langfuse/README.md#installation).
 
-Your provider brings in [core](core/README.md) transitively. OpenTelemetry and Quarkus LangChain4j remain optional.
+Your provider brings in [core](core/README.md) transitively. OpenTelemetry is optional so applications can use provider APIs without installing an application-wide tracing SDK.
+
+**For full tracing support, add `io.quarkus:quarkus-opentelemetry` to your application.** Providers need it to export spans. Quarkus LangChain4j is optional for export. See the [Langfuse installation examples](providers/langfuse/README.md#installation).
 
 ```xml
 <dependencyManagement>

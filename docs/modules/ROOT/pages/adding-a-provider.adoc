@@ -44,8 +44,11 @@ Use groupId `io.quarkiverse.aitelemetry` and version `${project.version}` for bo
 * `runtime/pom.xml` depends on `quarkus-ai-telemetry-core`. Its extension descriptor tells Quarkus to load core's deployment module at build time.
 * `deployment/pom.xml` depends on `quarkus-ai-telemetry-core-deployment` so the processor can consume the build items.
 
-Applications get core transitively when they install the provider. Core detects integrations independently of configuration preferences.
+Applications get core and ArC (Quarkus CDI) transitively when they install the provider.
+Core detects optional integrations independently of configuration preferences.
 Keep OpenTelemetry and Quarkus LangChain4j optional if your provider needs their APIs directly.
+This lets applications use your provider's client without installing an application-wide tracing SDK.
+Document `io.quarkus:quarkus-opentelemetry` as an application dependency for full tracing support and explain which features remain available without it.
 
 === Build Items
 
@@ -95,8 +98,8 @@ See <<capture-defaults,Application-Wide LangChain4j Capture Defaults>> for how c
 == Use Core in an OpenTelemetry Exporter
 
 Core provides two utilities in `io.quarkiverse.aitelemetry.core.otel`.
-Its dependencies on `opentelemetry-api`, `opentelemetry-sdk-trace` and `opentelemetry-semconv-incubating` are optional.
-Like Langfuse, declare `io.quarkus:quarkus-opentelemetry` as an optional dependency in the provider runtime to compile against these types.
+Core gets the OpenTelemetry API, trace SDK and incubating semantic conventions through its optional dependency on `io.quarkus:quarkus-opentelemetry`.
+This dependency does not propagate to providers. Like Langfuse, declare it as optional in your provider runtime if you use these types.
 Keep references to them in the tracing integration so the rest of the provider can load without OpenTelemetry.
 Register the integration only when the provider enables it and `OpenTelemetryAvailableBuildItem` is present with `isTracingEnabled()` set to `true`, as in the build step above.
 Neither utility requires Quarkus LangChain4j.
@@ -170,6 +173,174 @@ private static List<SpanData> selectExampleSpans(Collection<SpanData> spans) {
 Both overloads follow parent IDs within the same trace until a parent is missing from the batch or already selected.
 They return an immutable list in batch order, keeping the first occurrence of each trace ID and span ID pair.
 Core keeps no state between batches. The provider decides when to filter and how to export the result.
+
+[#span-contributor-failures]
+=== Register an OTLP Exporter
+
+NOTE: These builders are planned for https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251[#251].
+
+Produce one `ProviderOtlpExporterBuildItem` for the provider's effective export target.
+Both builders require a nonblank provider name and an explicit `enabled` value.
+Pass the provider's resolved preference, including any override of the global setting.
+
+For `DEFAULT_EXPORTER`, supply a subclass of `DefaultOtlpConfigBuilder` for Quarkus's built-in exporter.
+If two active providers select this target, the application build fails and identifies both providers.
+
+[source,java]
+----
+return ProviderOtlpExporterBuildItem.defaultExporter()
+        .providerName("langfuse")
+        .enabled(otel.enabled())
+        .configBuilder(LangfuseOtelConfigBuilder.class)
+        .requestLangChain4jTracingDefaults(true)
+        .build();
+----
+
+Give the configuration builder a public no-argument constructor.
+Pass the diagnostic source name and the set of required property names to `super(...)`.
+Core resolves the values at runtime and skips the entire source if any required input is missing or blank.
+Implement `endpoint(Map<String, String> inputs)`, `headers(Map<String, String> inputs)` and `protocol()` to return the three OTLP defaults.
+Keep credentials out of build items and logs.
+
+Core registers the SmallRye configuration source factory internally.
+The source has ordinal 50, so an application can override the endpoint, headers or traces protocol independently.
+For example, an explicit endpoint leaves the derived headers and protocol in place.
+
+For `ADDITIONAL_EXPORTER`, supply a destination provider.
+Call `addInjectionPoint` once for each additional dependency the destination provider needs.
+
+[source,java]
+----
+return ProviderOtlpExporterBuildItem.additionalExporter()
+        .providerName("langfuse")
+        .enabled(otel.enabled())
+        .destinationProvider(LangfuseOtlpDestinationProvider.class)
+        .addInjectionPoint(DotNames.LANGFUSE_CONFIG)
+        .requestLangChain4jTracingDefaults(true)
+        .build();
+----
+
+Each builder exposes only the methods for its target. Calling `build()` checks that all required fields are present.
+Both examples request LangChain4j capture defaults explicitly. Omit that call if the provider does not need them.
+
+==== Build an Additional Exporter Destination
+
+In `OtlpDestinationProvider.createDestination(...)`, pass the base URI and trace ingestion path separately.
+For example, a Langfuse provider can build its destination from runtime configuration.
+
+[source,java]
+----
+return OtlpDestination.builder()
+        .baseUri(URI.create(config.baseUrl()))
+        .signalPath(config.otel().traceIngestionPath())
+        .config(config.otel())
+        .headers(createHeaders(config))
+        .addSpanContributor(new LangfuseSpanContributor())
+        .build();
+----
+
+Supply an absolute HTTP or HTTPS URI with a host, a nonblank signal path and a `ProviderOtelConfig` group.
+Core preserves the deployment path and joins it to the signal path with one slash.
+For example, `https://example.org/tenant/` and `/v1/traces` produce a request to `/tenant/v1/traces`.
+
+Headers and contributors default to empty.
+At `build()`, core validates the destination before creating the transport, copies the headers and contributor list, and snapshots the filter, TLS and proxy settings.
+Use `toBuilder()` to create a modified copy.
+Keep credentials and raw configuration values out of diagnostic messages.
+
+=== Share Conversation ID Propagation
+
+NOTE: This behavior is planned for https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251[#251].
+
+Core handles xref:index.adoc#conversation-id-propagation[conversation ID propagation] once per span for all active providers.
+An ID already on the span at start takes precedence over parent baggage.
+Both export targets participate automatically.
+Leave the copy from parent baggage to core so applications can disable it globally.
+The provider build item needs no propagation flag.
+LangChain4j capture requests remain independent.
+
+=== Handle span contributor failures
+
+NOTE: This section describes the additional exporter API planned in https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251[#251].
+
+Core catches `RuntimeException` around each call to `OtlpSpanContributor.contribute` and `matchesAdditionalSpan`.
+You can write attributes directly. Core reports the failure, so you do not need to log it or wrap every write.
+
+* If `contribute` throws, that call ends. Attributes already written to this destination's copy remain in place.
+The next contributor runs, and later writes to the same key win. The original span and other destinations are unaffected.
+* If `matchesAdditionalSpan` throws, core treats that contributor's result as `false`.
+Another contributor or the built-in GenAI rule can still select the span.
+
+In both cases, core continues processing the batch. Normal filtering still applies.
+This recovery applies during export. Conflicting attribute declarations still prevent destination construction.
+
+We strongly recommend throwing `SpanContributionException` when you can provide a safe explanation.
+Include the typed attribute key if you know which attribute failed.
+For example, a conversion can fail before the attributes builder receives a value.
+
+[source,java]
+----
+@Override
+public void contribute(SpanData span, AttributesBuilder attributes) {
+    attributes.put("example.environment", environment);
+    var rawCount = span.getAttributes().get(RAW_COUNT);
+    if (rawCount != null) {
+        try {
+            attributes.put(TOKEN_COUNT, Long.parseLong(rawCount));
+        } catch (NumberFormatException cause) {
+            throw new SpanContributionException(TOKEN_COUNT, "Invalid token count", cause);
+        }
+    }
+}
+----
+
+If parsing fails, the environment attribute remains on this destination's copy.
+For a failure unrelated to a specific key, use `new SpanContributionException("Invalid observation", cause)`.
+
+WARNING: The reason and key name can appear in logs. Use a fixed description and a non-sensitive key.
+Never include attribute values, prompts, credentials or `cause.getMessage()` in the reason.
+Remove sensitive data before writing it. A later contributor can fail before it removes that data.
+
+[#troubleshoot-span-contributors]
+==== Troubleshoot a contributor warning
+
+Start in the Quarkus application logs. A contributor warning means enrichment or matching failed.
+The exporter can still deliver the batch. Check for a separate transport warning if delivery also failed.
+
+*Read the batch summary at `WARN`.* Core groups failures by contributor class, callback, attribute name and type, diagnostic reason and exception type.
+Each destination starts a fresh count for every batch.
+In this example, the contributor failed three times in a batch of 40 spans.
+The count measures failed calls, so one span can trigger more than one failure. The batch size counts spans before filtering.
+
+[source,text]
+----
+provider=example contributor=org.acme.TokenContributor callback=contribute attribute=example.tokens (LONG) reason=Invalid token count cause=java.lang.NumberFormatException failures=3 batchSize=40. Enable DEBUG for io.quarkiverse.aitelemetry.core.otel.contributors for individual failures.
+----
+
+Core reports the first 10 distinct groups separately and keeps counting repeat failures in those groups.
+If more groups appear, one extra warning counts all failed calls outside the first 10.
+For example, if an eleventh group accounts for two failures and a twelfth for one, the summary shows `additionalFailures=3`.
+This fixed limit applies only to the contributor summaries. It does not drop spans or limit `DEBUG` output.
+
+*Investigate individual failures at `DEBUG`.* Temporarily enable the contributor logging category in `application.properties` and reproduce the problem.
+
+[source,properties]
+----
+quarkus.log.category."io.quarkiverse.aitelemetry.core.otel.contributors".level=DEBUG
+----
+
+Each failed call, including those counted in `additionalFailures`, includes its trace ID, span ID and sanitized stack frames with class, method and line number when available.
+
+[source,text]
+----
+provider=example contributor=org.acme.TokenContributor callback=contribute attribute=example.tokens (LONG) reason=Invalid token count cause=java.lang.NumberFormatException traceId=4bf92f3577b34da6a3ce929d0e0e4736 spanId=00f067aa0ba902b7
+at org.acme.TokenContributor.contribute (line 47)
+----
+
+Use the IDs to find the span in a backend that received it. If the span was filtered out, start with the contributor's source location.
+For an ordinary exception, the attribute and reason appear as `unspecified`. A `SpanContributionException` can supply that context.
+Neither level includes raw exception messages, span contents, credentials or the original throwable.
+Restore the previous log level after troubleshooting to avoid logging every failure.
 
 == Inherit Shared Defaults
 

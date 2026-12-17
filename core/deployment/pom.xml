@@ -16,6 +16,15 @@
 			<artifactId>quarkus-core-deployment</artifactId>
 		</dependency>
 		<dependency>
+			<groupId>io.quarkus</groupId>
+			<artifactId>quarkus-arc-deployment</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.quarkus</groupId>
+			<artifactId>quarkus-opentelemetry-deployment</artifactId>
+			<optional>true</optional>
+		</dependency>
+		<dependency>
 			<groupId>io.quarkiverse.aitelemetry</groupId>
 			<artifactId>quarkus-ai-telemetry-core</artifactId>
 			<version>${project.version}</version>
@@ -26,20 +35,10 @@
 			<artifactId>quarkus-junit-internal</artifactId>
 			<scope>test</scope>
 		</dependency>
-		<!-- Keep CDI and the standalone API available when the test excludes the OpenTelemetry extension. -->
-		<dependency>
-			<groupId>io.quarkus</groupId>
-			<artifactId>quarkus-arc-deployment</artifactId>
-			<scope>test</scope>
-		</dependency>
+		<!-- Keep the standalone API available when tests exclude the OpenTelemetry extension. -->
 		<dependency>
 			<groupId>io.opentelemetry</groupId>
 			<artifactId>opentelemetry-api</artifactId>
-			<scope>test</scope>
-		</dependency>
-		<dependency>
-			<groupId>io.quarkus</groupId>
-			<artifactId>quarkus-opentelemetry-deployment</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<dependency>

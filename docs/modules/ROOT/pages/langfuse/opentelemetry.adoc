@@ -2,7 +2,9 @@
 
 include::../includes/attributes.adoc[]
 
-Langfuse configures trace export when your application includes `quarkus-opentelemetry` and both OpenTelemetry tracing and the Langfuse integration are enabled at build time.
+Both `ALL` and `LANGFUSE_ONLY` require the xref:langfuse/index.adoc#_installation[`io.quarkus:quarkus-opentelemetry` extension].
+Adding the standalone OpenTelemetry API or SDK alone does not activate the Quarkus integration.
+Langfuse configures trace export when both OpenTelemetry tracing and the Langfuse integration are enabled at build time.
 The integration uses your existing `quarkus.ai-telemetry.langfuse.public-key` and `quarkus.ai-telemetry.langfuse.secret-key` for authentication.
 Both export targets work without Quarkus LangChain4j.
 They inherit the xref:index.adoc#shared-defaults[shared trace export preference] unless you explicitly set `quarkus.ai-telemetry.langfuse.otel.enabled` to `true` or `false`.

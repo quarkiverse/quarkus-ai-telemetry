@@ -4,7 +4,8 @@ Part of [Quarkus AI Telemetry](../README.md).
 
 `quarkus-ai-telemetry-core-parent` groups the two modules of the shared Quarkus extension.
 Core detects optional integrations and defines shared defaults under `quarkus.ai-telemetry.*`.
-Applications add only their chosen provider. Each provider decides which defaults to adopt.
+Applications get core and ArC (Quarkus CDI) through their chosen provider. Add `io.quarkus:quarkus-opentelemetry` for trace export.
+Each provider decides which defaults to adopt.
 Langfuse inherits Dev Services enablement and sharing as well as the trace export preference (`quarkus.ai-telemetry.otel.enabled`).
 Each provider decides how to render messages, which additional spans to match and when to filter.
 

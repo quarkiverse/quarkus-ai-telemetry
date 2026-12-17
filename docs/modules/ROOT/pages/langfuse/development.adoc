@@ -154,6 +154,60 @@ For a newly initialized stack, sign in with the default credentials.
 
 == Debugging and Logging
 
+[[otlp-log-categories]]
+=== Find Exporter Diagnostics
+
+NOTE: These shared categories are planned for https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251[#251].
+
+Choose the category that matches the symptom. The categories cover all active AI Telemetry providers.
+Use the provider name in the message to identify the destination.
+
+[cols="2,2",options="header"]
+|===
+|Symptom |Logger category
+|The built-in exporter has unexpected settings or no derived defaults.
+|`io.quarkiverse.aitelemetry.core.otel.config`
+|An additional exporter did not start or shut down as expected.
+|`io.quarkiverse.aitelemetry.core.otel.processor`
+|The destination rejects a batch or TLS, proxy or connection setup fails.
+|`io.quarkiverse.aitelemetry.core.otel.transport`
+|A span is missing from a delivered batch.
+|`io.quarkiverse.aitelemetry.core.otel.filter`
+|A contributor failed while matching spans or adding attributes.
+|`io.quarkiverse.aitelemetry.core.otel.contributors`
+|===
+
+For example, to investigate delivery failures, enable transport diagnostics temporarily.
+
+[source,properties]
+----
+quarkus.log.category."io.quarkiverse.aitelemetry.core.otel.transport".level=DEBUG
+----
+
+Use `io.quarkiverse.aitelemetry.core.otel` for all five categories.
+See xref:langfuse/migrating-from-quarkus-langfuse.adoc#exporter-logging[how to migrate existing logger settings].
+
+=== Span contributor warnings
+
+NOTE: Contributor diagnostics are planned in https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251[#251] for the additional exporter.
+
+If a trace arrives with missing attributes, check the application logs for contributor warnings.
+A warning can mean that enrichment or matching failed even though the exporter delivered the batch.
+Each destination reports up to 10 distinct failure groups per batch at `WARN`, plus one summary for any remaining failures.
+
+To find the affected spans, temporarily set the following in `application.properties` and reproduce the problem.
+
+[source,properties]
+----
+quarkus.log.category."io.quarkiverse.aitelemetry.core.otel.contributors".level=DEBUG
+----
+
+Each failed call logs trace and span IDs and sanitized stack frames.
+See xref:adding-a-provider.adoc#troubleshoot-span-contributors[example warnings and DEBUG output] for how to use these details.
+Restore the previous level when finished. You can leave HTTP request and response logging disabled.
+
+=== HTTP client and transport failures
+
 Enable request and response logging for troubleshooting:
 
 [source,properties]
