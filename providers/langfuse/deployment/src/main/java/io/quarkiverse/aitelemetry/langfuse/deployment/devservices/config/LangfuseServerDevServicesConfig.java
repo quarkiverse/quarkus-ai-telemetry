@@ -33,6 +33,8 @@ public interface LangfuseServerDevServicesConfig {
 
     /**
      * The port the Langfuse web server listens on inside the container.
+     * Dev Services uses this port for label and Compose discovery and reports the mapped
+     * host port in the API and dashboard URLs. A custom image must listen on this port.
      */
     @WithDefault("" + LangfuseConfig.DEFAULT_PORT)
     int port();

@@ -15,7 +15,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-Whether providers should start Dev Services by default in dev and test modes. Setting `quarkus.devservices.enabled=false` prevents startup even if a provider opts in.
+Whether providers should discover or start Dev Services by default in dev and test modes. Configuring a provider's connection skips discovery and startup for that provider. Setting `quarkus.devservices.enabled=false` prevents startup even if a provider opts in.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -36,7 +36,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-Whether providers should look for a matching Dev Services container to share in dev mode before starting a new one.
+Whether providers should look for a matching service label on running containers in dev mode. This setting leaves Compose discovery and reuse on live reload unchanged.
 
 
 ifdef::add-copy-button-to-env-var[]

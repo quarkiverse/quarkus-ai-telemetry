@@ -221,7 +221,9 @@ The core default `${quarkus.otel.enabled:true}` can evaluate to true even withou
 ==== Register Dev Services
 
 Return one `io.quarkiverse.aitelemetry.core.deployment.ProviderDevServicesBuildItem` from the provider's deployment module.
-Pass the name of the property that selects an external connection. Keep provider-specific dependencies such as Compose in this build step.
+Choose the runtime property that tells the client which server to contact. Pass its full name to `connectionProperty` without reading its value at build time.
+For example, Langfuse passes `LangfuseConfig.BASE_URL_KEY` (`quarkus.ai-telemetry.langfuse.base-url`). Project keys authenticate requests but do not select a server.
+Capture dependencies such as the Compose project in the callback.
 
 [source,java]
 ----
@@ -239,14 +241,44 @@ ProviderDevServicesBuildItem registerExampleDevServices(ExampleBuildTimeConfig c
 }
 ----
 
-Core registers the feature in dev and test modes when Quarkus enables Dev Services.
-It checks each provider's effective enablement, application connection and container runtime availability in order.
-A nonempty connection property in the active configuration, including an unexpanded expression, skips discovery before the runtime check.
-An enabled provider cannot override `quarkus.devservices.enabled=false`.
+Core excludes production with `onlyIfNot = IsProduction.class` and requires `onlyIf = DevServicesConfig.Enabled.class`.
+It registers each feature in dev and test modes when Quarkus Dev Services is enabled, even if that provider later skips discovery.
+An explicit provider opt-in can override the AI Telemetry default but cannot override `quarkus.devservices.enabled=false`.
 
-Implement `discoverOrCreateExampleService` in the provider. Defer locator calls and container configuration until core invokes this callback.
-Use `services.shared()` and `services.serviceName()` for label lookup in dev mode. Keep Compose discovery independent.
-Return a discovered or lazy owned `DevServicesResultBuildItem` with the same feature name. Quarkus manages startup and shutdown.
+Core evaluates each registration independently and stops at the first failed check.
+
+. The provider's effective `enabled()` must be true.
+. The application must leave the connection property unset or empty in the active profile.
+`ConfigUtils.isPropertyPresent` treats an expression as a configured connection before expansion.
+. The container runtime must be available. Otherwise core logs a warning and skips the callback.
+
+==== Discover or Start a Service
+
+Keep locator calls and container configuration inside the provider's discovery callback.
+For example, Langfuse uses the following lookup with its web settings, label and launch mode.
+
+[source,java]
+----
+var web = devServicesConfig.langfuse();
+var port = web.port();
+
+var address = ContainerLocator.locateContainerWithLabels(port, DEV_SERVICE_LABEL)
+        .locateContainer(devServicesConfig.serviceName(), devServicesConfig.shared(), launchMode)
+        .or(() -> ComposeLocator.locateContainer(composeProjectBuildItem, List.of(web.imageName()), port, launchMode,
+                false));
+----
+
+`ContainerLocator` checks labels only in dev mode with sharing enabled.
+The lazy Compose fallback runs in dev or test mode when label lookup is skipped or finds no match.
+Both locators use the internal port. Publish the mapped host port to clients.
+
+Return one `DevServicesResultBuildItem` with the registered feature name.
+For a match, use `discovered()` with the external container ID. Otherwise use `owned()` with the provider's service name, a lazy `startable` supplier and a `serviceConfig` that compares the effective stack settings by value.
+Quarkus manages startup, reuse and shutdown of the owned service.
+
+Supply connection defaults at runtime so they cannot suppress discovery on reload.
+Langfuse uses `configProvider` for its own stack. For a discovered service, it keeps the dashboard link on the result and supplies the URL and credentials through `DevServicesAdditionalConfigBuildItem` for the current discovery only.
+This keeps a new application URL from inheriting the previous service's keys.
 
 === Runtime
 

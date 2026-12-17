@@ -11,9 +11,10 @@ import io.smallrye.config.WithDefault;
 @ConfigGroup
 public interface LangfuseDevServicesConfig extends ProviderDevServicesConfig {
     /**
-     * The service name used for label-based discovery in dev mode. When sharing is enabled,
-     * Quarkus looks for this value on the {@code io.quarkus.devservice} or
-     * {@code quarkus-dev-service-langfuse} label. Use different names for separate Langfuse stacks.
+     * The service name Quarkus uses for the {@code io.quarkus.devservice} label on a new
+     * Langfuse container in dev mode. When sharing is enabled, discovery matches this value
+     * on either {@code io.quarkus.devservice} or {@code quarkus-dev-service-langfuse}.
+     * Compose discovery is independent of this name.
      */
     @Override
     @WithDefault("langfuse")

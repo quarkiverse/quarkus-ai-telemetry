@@ -12,7 +12,7 @@ Quarkus extensions do their build-time work in a separate deployment module so t
 
 - `LangfuseProcessor`, the `@BuildStep` class that registers the synthetic CDI beans, the ServiceLoader provider for native image, LangChain4j support and the OpenTelemetry span export configuration
 - Build-time configuration in `io.quarkiverse.aitelemetry.langfuse.deployment.config`
-- Dev Services in `...deployment.devservices`, which start the Langfuse stack and configure the extension to use it
+- Dev Services in `...deployment.devservices`, which discover or start a Langfuse stack and configure the extension to use it
 - The Dev UI card in `...deployment.devui`
 - Extension tests under `src/test`, which use WireMock and the Quarkus extension test framework
 

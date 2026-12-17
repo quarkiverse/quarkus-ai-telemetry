@@ -4,11 +4,14 @@ include::./includes/attributes.adoc[]
 
 The *Core* section lists shared settings under `quarkus.ai-telemetry.*`. Providers must adopt them explicitly.
 Langfuse inherits `quarkus.ai-telemetry.otel.enabled` for both export targets unless you set `quarkus.ai-telemetry.langfuse.otel.enabled` in the xref:langfuse/all-config.adoc[provider configuration].
-Langfuse also inherits `quarkus.ai-telemetry.devservices.enabled` and `quarkus.ai-telemetry.devservices.shared` independently.
-Its service name and runtime span filter remain provider-specific.
+Its runtime span filter remains provider-specific.
+
+Langfuse independently inherits `quarkus.ai-telemetry.devservices.enabled` for startup and `quarkus.ai-telemetry.devservices.shared` for label lookup in dev mode.
+Both default to `true`. The service name defaults to `langfuse` and has no global equivalent.
+An application-supplied base URL skips xref:langfuse/development.adoc#devservices[Langfuse discovery and startup] even when explicitly enabled.
 
 For inherited settings, Quarkus uses the provider value first, then the shared value, then the built-in default.
-Dev Services startup, container sharing and trace export are build-time preferences. They cannot override `quarkus.devservices.enabled=false`, `quarkus.otel.enabled=false` or `quarkus.otel.traces.enabled=false`.
+Dev Services startup, label lookup and trace export are build-time preferences. They cannot override `quarkus.devservices.enabled=false`, `quarkus.otel.enabled=false` or `quarkus.otel.traces.enabled=false`.
 At runtime, `quarkus.otel.sdk.disabled=true` stops SDK export without changing the capture defaults registered at build time.
 See the xref:index.adoc#shared-defaults[example provider overrides].
 

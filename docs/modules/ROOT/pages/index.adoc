@@ -38,8 +38,8 @@ With OpenTelemetry tracing enabled, a provider can export AI spans that follow t
 Quarkus LangChain4j integration::
 Providers can export spans without Quarkus LangChain4j. When it is present, core can supply xref:langfuse/opentelemetry.adoc#langchain4j-capture[application-wide capture defaults] at a provider's request.
 
-DevServices::
-In dev and test mode, a provider can start a local instance of its platform and configure the extension to use it, so no manual setup is required.
+Dev Services::
+In dev and test modes, providers can discover or start local services and supply connection settings automatically. In production, configure the connection yourself.
 
 Dev UI::
 A provider can contribute a Dev UI card with a link to its platform's dashboard.
@@ -75,10 +75,11 @@ Enabling Langfuse also requests capture defaults, even when the shared export pr
 
 WARNING: Prompts, completions, tool arguments and tool results may be visible to every exporter receiving those spans. See xref:langfuse/opentelemetry.adoc#langchain4j-capture[how to control capture independently of export].
 
-=== Dev Services and Span Filtering
+[[_dev_services_and_span_filtering]]
+=== Dev Services
 
-Langfuse inherits the shared Dev Services defaults for enablement and sharing independently.
-At build time, you can disable Dev Services for participating providers and allow Langfuse to start in dev and test modes when the application has no Langfuse base URL.
+Langfuse inherits the build-time defaults for startup and label lookup independently. Both default to `true`.
+To disable automatic startup by default for AI Telemetry providers while allowing Langfuse to discover or start a service, keep Quarkus Dev Services enabled and leave the Langfuse base URL unset.
 
 [source,properties]
 ----
@@ -87,6 +88,19 @@ quarkus.ai-telemetry.langfuse.devservices.enabled=true
 ----
 
 This leaves unrelated Quarkus Dev Services alone. Setting `quarkus.devservices.enabled=false` prevents all Dev Services from starting, including Langfuse.
+
+To skip label lookup for Langfuse in dev mode, override sharing separately.
+
+[source,properties]
+----
+quarkus.ai-telemetry.devservices.shared=true
+quarkus.ai-telemetry.langfuse.devservices.shared=false
+----
+
+You can still configure Compose independently. Quarkus can also reuse an unchanged stack on reload.
+See xref:langfuse/development.adoc#devservices[Langfuse Dev Services] for discovery order and how to connect to a local instance.
+
+=== Span Filtering
 
 Langfuse still uses its own runtime span filter. The following example selects all spans by default and limits `example`, a test-only provider, to AI spans and their ancestors.
 

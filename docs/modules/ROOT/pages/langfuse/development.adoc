@@ -3,16 +3,91 @@
 include::../includes/attributes.adoc[]
 
 [[devservices]]
-== DevServices
+== Dev Services
 
-In dev and test mode, the extension automatically starts a complete Langfuse stack using https://www.testcontainers.org[Testcontainers]. This means you can start building and testing against Langfuse immediately with **zero configuration** - just add the extension and run:
+By default, Quarkus discovers an existing Langfuse service or starts a local stack in dev and test modes.
+Start your container runtime, leave the Langfuse connection settings unset and run the following command.
 
 [source,bash]
 ----
 mvn quarkus:dev
 ----
 
-The DevServices stack includes:
+Dev Services supplies `quarkus.ai-telemetry.langfuse.base-url`, `quarkus.ai-telemetry.langfuse.public-key` and `quarkus.ai-telemetry.langfuse.secret-key`.
+Dev Services never runs in production. Supply all three settings there.
+
+=== Control Automatic Startup
+
+Langfuse inherits `enabled` and `shared` independently from `quarkus.ai-telemetry.devservices` at build time.
+Both default to `true`. To disable Dev Services for participating providers by default and opt Langfuse back in, use these settings.
+
+[source,properties]
+----
+quarkus.ai-telemetry.devservices.enabled=false
+quarkus.ai-telemetry.langfuse.devservices.enabled=true
+----
+
+For this override to work, keep Quarkus Dev Services enabled and leave the Langfuse base URL unset.
+Setting `quarkus.devservices.enabled=false` disables Dev Services across Quarkus, even with an explicit Langfuse opt-in.
+If Langfuse needs a service but the container runtime is unavailable, core logs a warning and skips discovery and startup.
+The client still requires a URL and both project keys.
+
+=== Connect to an Existing Instance
+
+An open host port does not identify a Langfuse service. An unrelated listener on `localhost:3000` has no effect on startup.
+To use a local instance on that port in dev mode, set both environment variables to your project's API keys and add the following to `application.properties`.
+
+[source,properties]
+----
+%dev.quarkus.ai-telemetry.langfuse.base-url=http://localhost:3000
+%dev.quarkus.ai-telemetry.langfuse.public-key=${LANGFUSE_PUBLIC_KEY}
+%dev.quarkus.ai-telemetry.langfuse.secret-key=${LANGFUSE_SECRET_KEY}
+----
+
+A nonempty base URL in the active profile skips discovery and startup.
+Quarkus checks the raw value before expanding expressions, so even `+${LANGFUSE_URL}+` selects an external connection.
+If the URL is absent or empty, discovery can proceed even when you supply one or both keys.
+The URL and keys must still be valid at runtime.
+
+[[_container_sharing]]
+=== Discovery and Sharing
+
+. In dev mode with sharing enabled, Quarkus looks for a container from another process with the service name on either the `io.quarkus.devservice` or `quarkus-dev-service-langfuse` label.
+The default name is `langfuse`. Set `quarkus.ai-telemetry.langfuse.devservices.service-name` to select another group of containers.
+Test mode always skips label lookup.
+. If label lookup finds no match or is skipped, Quarkus checks the application's Compose project in dev and test modes using the configured web image and internal port.
+. If neither lookup finds a service, Quarkus starts the <<local-stack,local stack>>.
+
+Both lookups use `quarkus.ai-telemetry.langfuse.devservices.langfuse.port` (default `3000`) inside the container.
+The API and dashboard URLs use the host port mapped to that internal port.
+Changing the setting does not change the server's listener. A custom image must listen on the configured port.
+
+To skip label lookup for Langfuse while keeping it enabled by default for other providers, override `shared` separately.
+
+[source,properties]
+----
+quarkus.ai-telemetry.devservices.shared=true
+quarkus.ai-telemetry.langfuse.devservices.shared=false
+----
+
+`shared=false` only skips this application's label lookup.
+Quarkus may still label a new container so other applications can find it.
+You can configure Compose independently, and Quarkus can still reuse this application's unchanged stack on live reload.
+
+=== Live Reload
+
+Quarkus supplies the Dev Services URL at runtime. On reload, the startup check sees only the URL you configured yourself.
+Within a dev session, Quarkus can reuse a stack it started when its settings are unchanged.
+Changing a stack setting, such as the worker environment, causes Quarkus to replace the stack.
+
+If you set `quarkus.ai-telemetry.langfuse.base-url` during live reload, supply both project keys even if the URL matches the previous one.
+Quarkus stops a stack it started for your application and leaves a discovered stack running.
+Remove the connection settings to let Dev Services discover or start a stack again.
+
+[[local-stack]]
+=== Local Stack
+
+Dev Services uses https://www.testcontainers.org[Testcontainers] to start six components.
 
 [cols="1,3",options="header"]
 |===
@@ -37,18 +112,15 @@ The DevServices stack includes:
 | Background job processing
 |===
 
-The extension automatically configures the `quarkus.ai-telemetry.langfuse.base-url`, `quarkus.ai-telemetry.langfuse.public-key`, and `quarkus.ai-telemetry.langfuse.secret-key` properties to point to the DevServices instance.
+A new stack initializes an organization, a user and a project with the keys `pk-lf-quarkus` and `sk-lf-quarkus`.
+If you override `quarkus.ai-telemetry.langfuse.devservices.langfuse.public-key` or `quarkus.ai-telemetry.langfuse.devservices.langfuse.secret-key`, keep the `pk-lf-` and `sk-lf-` prefixes, respectively. Langfuse 4.96.0 and later check these prefixes at startup.
+When using a discovered service, make sure the keys match its existing project.
 
-DevServices initializes the project with `pk-lf-quarkus` and `sk-lf-quarkus`. If you override `quarkus.ai-telemetry.langfuse.devservices.langfuse.public-key` or `quarkus.ai-telemetry.langfuse.devservices.langfuse.secret-key`, keep the `pk-lf-` and `sk-lf-` prefixes, respectively. Langfuse 4.96.0 and later check these prefixes at startup.
-
-If you set `quarkus.ai-telemetry.langfuse.base-url` during live reload, supply both project keys in your application configuration.
-This applies even when the URL and keys match the values Dev Services previously supplied.
-Quarkus stops a stack it started for your application and leaves a discovered stack running.
-Remove the connection settings to let Dev Services discover or start a stack again.
+See the xref:langfuse/all-config.adoc[Configuration Reference] for initialization, images, credentials and container environment variables under `quarkus.ai-telemetry.langfuse.devservices`.
 
 === Langfuse Server Version
 
-The Langfuse server and worker images are pinned to the Langfuse release whose OpenAPI specification the client is generated from, so the DevServices server always serves the API the extension was built against. The extension moves both images to newer Langfuse releases only after its build, including the integration tests, passes against them.
+The Langfuse server and worker images are pinned to the Langfuse release whose OpenAPI specification the client is generated from, so the default server always serves the API the extension was built against. The extension moves both images to newer Langfuse releases only after its build, including the integration tests, passes against them.
 
 To run a different Langfuse release, set one property. It applies to both the server and the worker, so they always stay on the same release:
 
@@ -59,22 +131,10 @@ quarkus.ai-telemetry.langfuse.devservices.langfuse.image-version=<version>
 
 To use a custom image instead, set `quarkus.ai-telemetry.langfuse.devservices.langfuse.image-name` and/or `quarkus.ai-telemetry.langfuse.devservices.worker.image-name`. An explicit `image-name` takes precedence over `image-version` for that container.
 
-=== Container Sharing
-
-By default, DevServices containers are **shared** across multiple Quarkus applications running on the same machine. This is useful when developing microservices that all connect to the same Langfuse instance. Sharing uses label-based container discovery with the `quarkus-dev-service-langfuse` label.
-
-To disable sharing or use separate containers per application:
-
-[source,properties]
-----
-quarkus.ai-telemetry.langfuse.devservices.shared=false
-----
-
-DevServices can be customized under the `quarkus.ai-telemetry.langfuse.devservices` prefix. DevServices automatically creates an organization, project, and user for local development. Each infrastructure service (PostgreSQL, ClickHouse, Redis, MinIO, Worker) can also be customized with its own image name, credentials, and container environment variables. For a complete list of DevServices configuration properties, see the xref:langfuse/all-config.adoc[Configuration Reference].
-
 == Dev UI
 
-When running in dev mode (`quarkus dev`), the extension adds a **Langfuse** card to the Quarkus Dev UI (available at http://localhost:8080/q/dev-ui). The card provides a direct link to the Langfuse web dashboard running in your DevServices container.
+In local dev mode, open the **Langfuse** card in the Quarkus Dev UI (http://localhost:8080/q/dev-ui by default).
+The card links to the dashboard of the Langfuse instance that Dev Services discovered or started.
 
 image::langfuse/devui.png[Langfuse Dev UI card,322,346]
 
@@ -87,7 +147,7 @@ From the Langfuse dashboard you can:
 * Create and run **datasets** for systematic testing
 * Monitor **cost, latency, and quality metrics**
 
-The default credentials for logging into the DevServices Langfuse UI are:
+For a newly initialized stack, sign in with the default credentials.
 
 * **Email:** `quarkus@quarkus.io`
 * **Password:** `quarkuslangfuse`

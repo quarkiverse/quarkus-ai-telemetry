@@ -20,7 +20,7 @@ Quarkus extensions for AI observability, tracing and evaluation. Each observabil
 
 - **OpenTelemetry export** - With OpenTelemetry tracing enabled, a provider can export AI spans that follow the [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/).
 - **Quarkus LangChain4j integration** - When Quarkus LangChain4j is available, core supplies [application-wide capture defaults](providers/langfuse/README.md#quarkus-langchain4j-integration) at the request of tracing providers. Prompts, completions, tool arguments and tool results may be visible to every exporter receiving those spans.
-- **DevServices** - In dev and test mode, a provider can start a local instance of its platform and configure itself to use it.
+- **Dev Services** - In dev and test modes, a provider can discover or start a local service and supply the connection settings.
 - **Dev UI** - A provider can contribute a Dev UI card linking to its platform's dashboard.
 - **Configuration** - Providers can inherit [shared defaults](https://docs.quarkiverse.io/quarkus-ai-telemetry/dev/all-config.html) under `quarkus.ai-telemetry.*` and override them under `quarkus.ai-telemetry.<provider>.*`. [Langfuse](providers/langfuse/README.md) inherits `quarkus.ai-telemetry.otel.enabled` for trace export.
 

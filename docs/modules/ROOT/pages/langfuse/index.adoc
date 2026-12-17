@@ -20,10 +20,10 @@ This extension integrates Langfuse into the Quarkus ecosystem with the following
 * **Type-safe Langfuse API client** - Synchronous and asynchronous clients covering the full https://langfuse.com/docs[Langfuse public API] (traces, prompts, scores, datasets, observations, skills, and more), built on the Quarkus REST Client Reactive.
 * **Higher-level API operations** - Curated `LangfuseOperations` and `AsyncLangfuseOperations` beans over seventeen domains, offering lookup by id or name, existence checks, filtered views, lazy pagination, idempotent initialization and batch deletes that report an outcome per identifier. See xref:langfuse/api-operations.adoc[Higher-Level API Operations].
 * **CDI integration** - Inject `LangfuseApi` directly into your beans. No Quarkus-specific types needed.
-* **DevServices** - Automatically starts a complete Langfuse stack (Langfuse server, PostgreSQL, ClickHouse, Redis, MinIO, and Worker) in dev and test mode using Testcontainers. No manual setup required.
-* **Dev UI** - Provides a Dev UI card with a direct link to the Langfuse dashboard running in your local DevServices instance.
+* **Dev Services** - xref:langfuse/development.adoc#devservices[Discovers or starts Langfuse] by default in dev and test modes when you leave the base URL unset.
+* **Dev UI** - Links to the dashboard of the discovered or newly started service.
 * **Native image support** - Compatible with GraalVM native image compilation.
-* **OpenTelemetry integration** - With OpenTelemetry tracing and the Langfuse integration enabled, the extension configures OTLP trace export to Langfuse. xref:langfuse/development.adoc#devservices[DevServices] supplies the connection settings automatically.
+* **OpenTelemetry integration** - With OpenTelemetry tracing and the Langfuse integration enabled, the extension configures OTLP trace export to Langfuse.
 
 == Installation
 

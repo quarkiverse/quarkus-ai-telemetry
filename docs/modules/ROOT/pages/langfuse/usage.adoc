@@ -4,7 +4,7 @@ include::../includes/attributes.adoc[]
 
 == Configuration
 
-Configure your Langfuse connection in `application.properties`:
+For an external instance or production, set all three connection properties in `application.properties`.
 
 [source,properties]
 ----
@@ -13,7 +13,7 @@ quarkus.ai-telemetry.langfuse.public-key=pk-lf-...
 quarkus.ai-telemetry.langfuse.secret-key=sk-lf-...
 ----
 
-TIP: When xref:langfuse/development.adoc#devservices[DevServices] is enabled (the default in dev/test mode), `base-url`, `public-key`, and `secret-key` are automatically configured for you. You only need to set these properties when connecting to an external Langfuse instance or in production.
+TIP: To use xref:langfuse/development.adoc#devservices[Dev Services] in dev and test modes, omit these settings or scope them to `%prod`. A base URL set for the active profile skips automatic discovery and startup.
 
 The `public-key` and `secret-key` properties correspond to the Langfuse **project public key** and **project secret key**, respectively. You can find these in the Langfuse dashboard under **Settings > API Keys**.
 

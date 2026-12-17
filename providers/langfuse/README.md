@@ -11,10 +11,10 @@ The [Langfuse](https://langfuse.com) provider of [Quarkus AI Telemetry](../../RE
 - **Type-safe Langfuse API client** - Synchronous and asynchronous clients covering the full [Langfuse public API](https://langfuse.com/docs) (traces, prompts, scores, datasets, observations, skills, and more), built on the Quarkus REST Client Reactive.
 - **Higher-level API operations** - Curated `LangfuseOperations` and `AsyncLangfuseOperations` (Mutiny) beans covering seventeen domains - models, datasets and dataset items, LLM connections, score configs, evaluation rules, evaluators and their versions, prompts, annotation queues and their items, comments, scores, observations, experiments and experiment items, and blob storage integrations. They offer find-by-id and find-by-name, existence checks, filtered views, lazy pagination with short-circuiting, idempotent resource initialization, and batch deletes that report an outcome per identifier, with an `api()` escape hatch to the raw client.
 - **CDI integration** - Inject `LangfuseApi`, `LangfuseOperations`, or `AsyncLangfuseOperations` directly into your beans.
-- **DevServices** - Automatically starts a complete Langfuse stack (Langfuse server, PostgreSQL, ClickHouse, Redis, MinIO, and Worker) in dev and test mode using Testcontainers. No manual setup required.
-- **Dev UI** - Provides a Dev UI card with a direct link to the Langfuse dashboard running in your local DevServices instance.
+- **Dev Services** - Discovers or starts Langfuse by default in dev and test modes when you leave the base URL unset.
+- **Dev UI** - Links to the dashboard of the discovered or newly started service.
 - **Native image support** - Compatible with GraalVM native image compilation.
-- **OpenTelemetry integration** - With OpenTelemetry tracing and the Langfuse integration enabled, the extension configures trace export to Langfuse. DevServices supplies the connection settings automatically.
+- **OpenTelemetry integration** - With OpenTelemetry tracing and the Langfuse integration enabled, the extension configures trace export to Langfuse.
 
 ## Modules
 
@@ -73,7 +73,7 @@ implementation 'io.quarkiverse.aitelemetry:quarkus-ai-telemetry-langfuse:${quark
 
 ## Configuration
 
-Configure your Langfuse connection in `application.properties`:
+For an external instance or production, set all three connection properties in `application.properties`.
 
 ```properties
 quarkus.ai-telemetry.langfuse.base-url=https://cloud.langfuse.com
@@ -81,7 +81,7 @@ quarkus.ai-telemetry.langfuse.public-key=pk-lf-...
 quarkus.ai-telemetry.langfuse.secret-key=sk-lf-...
 ```
 
-> **Note:** When DevServices is enabled (the default in dev/test mode), `base-url`, `public-key`, and `secret-key` are automatically configured for you. You only need to set these properties when connecting to an external Langfuse instance or in production.
+> To use [Dev Services](#dev-services) in dev and test modes, omit these settings or scope them to `%prod`. A base URL set for the active profile skips automatic discovery and startup.
 
 ### Configuration Reference
 
@@ -283,9 +283,9 @@ These defaults are set at a low priority, so you can override any of them in `ap
 **Every exporter receiving these spans can see the captured content.** Disabling Langfuse withdraws only its request. Another active provider can still request the same defaults.
 Set `quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled=false` at build time to skip automatic capture defaults while keeping export and explicit capture settings in effect. See the [capture settings and examples](https://docs.quarkiverse.io/quarkus-ai-telemetry/dev/langfuse/opentelemetry.html#langchain4j-capture).
 
-### Zero-Config with DevServices
+### Zero-Config with Dev Services
 
-DevServices supplies the Langfuse base URL, public key and secret key automatically for both export targets.
+When [Dev Services](#dev-services) discovers or starts Langfuse, it supplies the base URL and both project keys for either export target. If you set the base URL yourself, supply both keys as well.
 
 ### Disabling the Integration
 
@@ -300,9 +300,53 @@ Langfuse also skips both registrations if `quarkus-opentelemetry` is absent, `qu
 
 Setting `quarkus.otel.sdk.disabled=true` at runtime stops SDK export without changing build-time registrations. With the default `ALL` target, the Langfuse span processor becomes a no-op.
 
-## DevServices
+## Dev Services
 
-In dev and test mode, the extension automatically starts a complete Langfuse stack using Testcontainers:
+With a container runtime available, run `quarkus dev` without setting a Langfuse base URL. By default, Quarkus discovers a service or starts a stack in dev and test modes. Dev Services supplies the base URL and both project keys. It never runs in production.
+
+### Startup and Sharing
+
+Langfuse inherits `enabled` and `shared` independently at build time. Both default to `true`. To enable Langfuse when the AI Telemetry default is off, leave the base URL unset and keep Quarkus Dev Services enabled.
+
+```properties
+quarkus.ai-telemetry.devservices.enabled=false
+quarkus.ai-telemetry.langfuse.devservices.enabled=true
+```
+
+Setting `quarkus.devservices.enabled=false` disables all Quarkus Dev Services, including Langfuse. If Langfuse needs a service but the container runtime is unavailable, core logs a warning and skips discovery and startup. The client still requires all three connection properties.
+
+In dev mode, Quarkus first looks for a container with the configured service name (default `langfuse`) on either the `io.quarkus.devservice` or `quarkus-dev-service-langfuse` label. Test mode skips this lookup. To skip it for Langfuse in dev mode, override sharing separately.
+
+```properties
+quarkus.ai-telemetry.devservices.shared=true
+quarkus.ai-telemetry.langfuse.devservices.shared=false
+```
+
+With `shared=false`, Quarkus may still label a new container for other applications to find. You can configure Compose independently. In dev and test modes, a skipped or unsuccessful label lookup falls back to Compose discovery using the web image and internal port.
+
+Both lookups use the configured internal web port (default `3000`). A custom image must listen there. The API and dashboard URLs use the mapped host port.
+
+### Connect to a Local Instance
+
+An open port on `localhost:3000` has no effect on startup. To use Langfuse running there, set the environment variables to the project's API keys and add these settings to `application.properties`.
+
+```properties
+%dev.quarkus.ai-telemetry.langfuse.base-url=http://localhost:3000
+%dev.quarkus.ai-telemetry.langfuse.public-key=${LANGFUSE_PUBLIC_KEY}
+%dev.quarkus.ai-telemetry.langfuse.secret-key=${LANGFUSE_SECRET_KEY}
+```
+
+A nonempty base URL in the active profile skips discovery and startup, even if you explicitly enabled Langfuse Dev Services. Quarkus checks expressions such as `${LANGFUSE_URL}` before expansion. Project keys alone do not select an external connection.
+
+### Live Reload
+
+A URL supplied by Dev Services at runtime does not count as application configuration on reload. Quarkus can reuse the application's unchanged stack within a dev session even with `shared=false`.
+
+If you set the URL yourself, supply both keys even if the URL matches the previous one. Quarkus stops a stack it started for this application and leaves a discovered service running. Remove the connection settings to restore automatic discovery and startup.
+
+### Local Stack
+
+If neither lookup finds a service, Testcontainers starts six components.
 
 - **Langfuse server** - The main Langfuse application
 - **PostgreSQL** - Primary database
@@ -311,21 +355,17 @@ In dev and test mode, the extension automatically starts a complete Langfuse sta
 - **MinIO** - Object storage (for media/blob storage)
 - **Worker** - Background job processing
 
-No configuration is needed - just add the extension and run `quarkus dev`. The extension automatically configures `quarkus.ai-telemetry.langfuse.base-url`, `quarkus.ai-telemetry.langfuse.public-key`, and `quarkus.ai-telemetry.langfuse.secret-key` to point to the DevServices instance.
+A new stack initializes an organization, a user and a project with the keys `pk-lf-quarkus` and `sk-lf-quarkus`. When sharing a stack, make sure your keys match its project.
 
-If you set `quarkus.ai-telemetry.langfuse.base-url` during live reload, supply both project keys, even when connecting to the same instance. Removing the connection settings lets Dev Services discover or start a stack again.
+The Langfuse server and worker images are pinned to the Langfuse release whose OpenAPI specification the client is generated from, so the default server always serves the API the extension was built against. A weekly CI job moves both to newer Langfuse releases once the build passes against them. To run a different release, set `quarkus.ai-telemetry.langfuse.devservices.langfuse.image-version`. It applies to both the server and the worker, so they always stay on the same release. Set `image-name` on either one to use a custom image instead.
 
-The Langfuse server and worker images are pinned to the Langfuse release whose OpenAPI specification the client is generated from, so the DevServices server always serves the API the extension was built against. A weekly CI job moves both to newer Langfuse releases once the build passes against them. To run a different release, set `quarkus.ai-telemetry.langfuse.devservices.langfuse.image-version`. It applies to both the server and the worker, so they always stay on the same release. Set `image-name` on either one to use a custom image instead.
-
-### DevServices Configuration
-
-DevServices can be customized under `quarkus.ai-telemetry.langfuse.devservices`:
+### Dev Services Configuration
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| `quarkus.ai-telemetry.langfuse.devservices.enabled` | `boolean` | `true` | Enable/disable DevServices |
-| `quarkus.ai-telemetry.langfuse.devservices.shared` | `boolean` | `true` | Share containers across applications |
-| `quarkus.ai-telemetry.langfuse.devservices.service-name` | `String` | `langfuse` | Label for container discovery |
+| `quarkus.ai-telemetry.langfuse.devservices.enabled` | `boolean` | `${quarkus.ai-telemetry.devservices.enabled}` | Discover or start Langfuse in dev and test modes |
+| `quarkus.ai-telemetry.langfuse.devservices.shared` | `boolean` | `${quarkus.ai-telemetry.devservices.shared}` | Look up labeled containers in dev mode |
+| `quarkus.ai-telemetry.langfuse.devservices.service-name` | `String` | `langfuse` | Label value for container discovery in dev mode |
 | `quarkus.ai-telemetry.langfuse.devservices.langfuse.image-version` | `String` | _(Langfuse release the client is generated from)_ | Langfuse release shared by the server and worker images |
 | `quarkus.ai-telemetry.langfuse.devservices.langfuse.image-name` | `String` | _(official image at `image-version`)_ | Langfuse server container image |
 | `quarkus.ai-telemetry.langfuse.devservices.langfuse.port` | `int` | `3000` | Internal web port used for discovery and host port mapping. The image must listen on this port. |
@@ -337,7 +377,7 @@ The Langfuse server also has properties to configure the initial organization, p
 
 ## Dev UI
 
-When running in dev mode (`quarkus dev`), the extension adds a **Langfuse** card to the Quarkus Dev UI. The card includes a link to the Langfuse web dashboard running in your DevServices container, allowing you to browse traces, manage prompts, view scores, and more directly from your development environment.
+In local dev mode, open the **Langfuse** card in the Quarkus Dev UI to reach the dashboard of the service Quarkus discovered or started. For a new stack, the default login is `quarkus@quarkus.io` with password `quarkuslangfuse`.
 
 ## Documentation
 

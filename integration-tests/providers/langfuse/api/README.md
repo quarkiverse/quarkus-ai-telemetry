@@ -6,7 +6,7 @@ Part of the [Langfuse integration tests](../README.md).
 
 ## Why it exists
 
-The generated client and the hand-written operations must work against the real Langfuse API, not only against stubs. This module runs the extension with Dev Services enabled, so Testcontainers starts a complete Langfuse stack.
+The generated client and the hand-written operations must work against the real Langfuse API, not only against stubs. This module uses [Langfuse Dev Services](../../../../providers/langfuse/README.md#dev-services). In test mode, Quarkus skips label lookup and starts a complete stack with Testcontainers unless it finds a matching Compose service or you supply a base URL.
 
 ## What it contains
 

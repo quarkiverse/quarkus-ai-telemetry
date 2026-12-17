@@ -15,9 +15,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-If DevServices has been explicitly enabled or disabled. DevServices are generally enabled by default, unless there is an existing configuration present.
-
-When DevServices is enabled, Quarkus will attempt to automatically configure and start a Langfuse server when running in Dev or Test mode.
+Whether the provider should discover or start a service in dev and test modes when the application has no connection configured. Inherits `quarkus.ai-telemetry.devservices.enabled` unless explicitly configured. Setting `quarkus.devservices.enabled=false` prevents startup even if the provider opts in.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -28,7 +26,7 @@ Environment variable: `+++QUARKUS_AI_TELEMETRY_LANGFUSE_DEVSERVICES_ENABLED+++`
 endif::add-copy-button-to-env-var[]
 --
 |boolean
-|`+++true+++`
+|`+++${quarkus.ai-telemetry.devservices.enabled}+++`
 
 a|icon:lock[title=Fixed at build time] [[quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-devservices-shared]] [.property-path]##link:#quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-devservices-shared[`+++quarkus.ai-telemetry.langfuse.devservices.shared+++`]##
 ifdef::add-copy-button-to-config-props[]
@@ -38,11 +36,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-Indicates if the Langfuse server managed by Quarkus Dev Services is shared. When shared, Quarkus looks for running containers using label-based service discovery. If a matching container is found, it is used, and so a second one is not started. Otherwise, Dev Services for Langfuse starts a new container.
-
-The discovery uses the `quarkus-dev-service-langfuse` label. The value is configured using the `service-name` property.
-
-Container sharing is only used in dev mode.
+Whether the provider should look for a container labeled with the service name in dev mode. Inherits `quarkus.ai-telemetry.devservices.shared` unless explicitly configured. Disabling lookup only affects this application. Quarkus may still label a new container, discover a Compose service or reuse an unchanged service on live reload.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -53,7 +47,7 @@ Environment variable: `+++QUARKUS_AI_TELEMETRY_LANGFUSE_DEVSERVICES_SHARED+++`
 endif::add-copy-button-to-env-var[]
 --
 |boolean
-|`+++true+++`
+|`+++${quarkus.ai-telemetry.devservices.shared}+++`
 
 a|icon:lock[title=Fixed at build time] [[quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-devservices-service-name]] [.property-path]##link:#quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-devservices-service-name[`+++quarkus.ai-telemetry.langfuse.devservices.service-name+++`]##
 ifdef::add-copy-button-to-config-props[]
@@ -63,9 +57,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-The value of the `quarkus-dev-service-langfuse` label attached to the started container. This property is used when `shared` is set to `true`. In this case, before starting a container, Dev Services for Langfuse looks for a container with the `quarkus-dev-service-langfuse` label set to the configured value. If found, it will use this container instead of starting a new one. Otherwise, it starts a new container with the `quarkus-dev-service-langfuse` label set to the specified value.
-
-This property is used when you need multiple shared Langfuse servers.
+The service name Quarkus uses for the `io.quarkus.devservice` label on a new Langfuse container in dev mode. When sharing is enabled, discovery matches this value on either `io.quarkus.devservice` or `quarkus-dev-service-langfuse`. Compose discovery is independent of this name.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -134,7 +126,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-The port the Langfuse web server listens on inside the container.
+The port the Langfuse web server listens on inside the container. Dev Services uses this port for label and Compose discovery and reports the mapped host port in the API and dashboard URLs. A custom image must listen on this port.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -1001,7 +993,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-The base URL of the Langfuse server
+The base URL of the Langfuse server. In dev and test modes, a nonempty application value skips Dev Services discovery and startup, even for a localhost URL or an unexpanded expression. Supply both project keys with the URL. Keys alone do not skip Dev Services.
 
 
 ifdef::add-copy-button-to-env-var[]

@@ -10,7 +10,7 @@ Langfuse-specific context for the `providers/langfuse` provider of Quarkus AI Te
 - A higher-level operations API ([`LangfuseOperations`](runtime/src/main/java/io/quarkiverse/aitelemetry/langfuse/api/LangfuseOperations.java) / [`AsyncLangfuseOperations`](runtime/src/main/java/io/quarkiverse/aitelemetry/langfuse/api/AsyncLangfuseOperations.java)) built on Jakarta REST Client and Mutiny
 - Span export to Langfuse when OpenTelemetry tracing and the Langfuse integration are enabled
 - Requests for shared Quarkus LangChain4j capture defaults when Langfuse tracing is enabled
-- Dev Services support (automatic Langfuse container provisioning)
+- [Dev Services](README.md#dev-services) for Langfuse discovery and startup in dev and test modes
 
 ## Module Layout
 
@@ -41,6 +41,11 @@ Maven builds the client as a separate module and embeds its compiled classes in 
 ### `providers/langfuse/testcontainers`
 
 A lightweight [`LangfuseContainer`](testcontainers/src/main/java/io/quarkiverse/aitelemetry/langfuse/testcontainers/LangfuseContainer.java) Testcontainers wrapper (PostgreSQL, ClickHouse, MinIO, Redis). The extension embeds its classes in the deployment JAR for Dev Services.
+
+### Dev Services
+
+The [deployment processor](deployment/README.md) registers `LangfuseConfig.BASE_URL_KEY` with core. Langfuse owns the service name, label and Compose lookups, stack initialization and dashboard link.
+For a discovered service, only the dashboard link belongs on the static result. Quarkus carries static settings across reloads, so the processor supplies the connection and credentials only for the current discovery.
 
 ### Quarkus 4 only
 

@@ -168,9 +168,10 @@ image::langfuse/trace-1.png[Trace Dashboard,2035,489]
 
 image::langfuse/trace-2.png[Trace Details,1232,1080]
 
-== Zero-Config with DevServices
+[[_zero_config_with_devservices]]
+== Zero-Config with Dev Services
 
-xref:langfuse/development.adoc#devservices[DevServices] supplies the Langfuse base URL, public key and secret key automatically for both export targets.
+When xref:langfuse/development.adoc#devservices[Dev Services] discovers or starts Langfuse, it supplies the base URL and both project keys for either export target. If you set the base URL yourself, supply both keys as well.
 
 == Disabling the Integration
 
