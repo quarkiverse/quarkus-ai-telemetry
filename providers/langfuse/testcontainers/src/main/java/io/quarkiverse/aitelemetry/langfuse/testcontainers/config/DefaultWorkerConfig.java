@@ -2,22 +2,19 @@ package io.quarkiverse.aitelemetry.langfuse.testcontainers.config;
 
 import java.util.Map;
 
-final class DefaultWorkerConfig implements WorkerConfig {
-    private final String image;
-    private final Map<String, String> containerEnv;
+record DefaultWorkerConfig(
+        String image,
+        Map<String, String> containerEnv) implements WorkerConfig {
+    DefaultWorkerConfig {
+        containerEnv = Map.copyOf(containerEnv);
+    }
 
     DefaultWorkerConfig(Builder builder) {
-        this.image = builder.image;
-        this.containerEnv = Map.copyOf(builder.containerEnv);
+        this(builder.image, builder.containerEnv);
     }
 
     @Override
-    public String image() {
-        return image;
-    }
-
-    @Override
-    public Map<String, String> containerEnv() {
-        return containerEnv;
+    public String toString() {
+        return "DefaultWorkerConfig[redacted]";
     }
 }

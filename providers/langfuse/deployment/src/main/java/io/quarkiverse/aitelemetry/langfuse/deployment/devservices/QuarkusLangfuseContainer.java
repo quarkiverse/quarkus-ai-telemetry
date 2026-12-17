@@ -9,6 +9,7 @@ import org.jboss.logging.Logger;
 import io.quarkiverse.aitelemetry.langfuse.config.LangfuseConfig;
 import io.quarkiverse.aitelemetry.langfuse.deployment.devservices.config.LangfuseDevServicesConfig;
 import io.quarkiverse.aitelemetry.langfuse.testcontainers.LangfuseContainer;
+import io.quarkiverse.aitelemetry.langfuse.testcontainers.config.LangfuseContainerConfig;
 import io.quarkus.deployment.builditem.Startable;
 
 public class QuarkusLangfuseContainer extends LangfuseContainer implements Startable {
@@ -53,11 +54,12 @@ public class QuarkusLangfuseContainer extends LangfuseContainer implements Start
     public static final String CONFIG_LANGFUSE_API_ENDPOINT = LangfuseDevServicesProcessor.FEATURE
             + ".langfuse.api.endpoint";
 
-    private final LangfuseDevServicesConfig config;
-
     public QuarkusLangfuseContainer(LangfuseDevServicesConfig config) {
-        super(config.toLangfuseContainerConfig());
-        this.config = config;
+        this(config.toLangfuseContainerConfig());
+    }
+
+    QuarkusLangfuseContainer(LangfuseContainerConfig config) {
+        super(config);
     }
 
     @Override

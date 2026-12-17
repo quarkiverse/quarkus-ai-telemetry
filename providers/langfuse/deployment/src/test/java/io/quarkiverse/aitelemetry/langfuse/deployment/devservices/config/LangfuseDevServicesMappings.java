@@ -10,8 +10,8 @@ import io.quarkus.runtime.configuration.DurationConverter;
 import io.smallrye.config.PropertiesConfigSource;
 import io.smallrye.config.SmallRyeConfigBuilder;
 
-record LangfuseDevServicesMappings(AiTelemetryDevServicesConfig global, LangfuseDevServicesConfig langfuse) {
-    static LangfuseDevServicesMappings fromProperties(Map<String, String> properties) {
+public record LangfuseDevServicesMappings(AiTelemetryDevServicesConfig global, LangfuseDevServicesConfig langfuse) {
+    public static LangfuseDevServicesMappings fromProperties(Map<String, String> properties) {
         var config = new SmallRyeConfigBuilder()
                 .addDefaultInterceptors()
                 .withConverter(Duration.class, 100, new DurationConverter())

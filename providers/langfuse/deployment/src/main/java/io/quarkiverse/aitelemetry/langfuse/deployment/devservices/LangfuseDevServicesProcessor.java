@@ -38,21 +38,17 @@ public class LangfuseDevServicesProcessor {
                 .build();
     }
 
-    private static DevServicesResultBuildItem discoverOrCreateLangfuseService(
+    static DevServicesResultBuildItem discoverOrCreateLangfuseService(
             DevServicesComposeProjectBuildItem composeProjectBuildItem,
             LangfuseDevServicesConfig devServicesConfig,
             LaunchMode launchMode) {
 
-        var langfuseContainerConfig = devServicesConfig.toLangfuseContainerConfig();
+        var web = devServicesConfig.langfuse();
+        var port = web.port();
 
-        return ContainerLocator
-                .locateContainerWithLabels(
-                        io.quarkiverse.aitelemetry.langfuse.testcontainers.config.LangfuseConfig.DEFAULT_PORT,
-                        DEV_SERVICE_LABEL)
+        return ContainerLocator.locateContainerWithLabels(port, DEV_SERVICE_LABEL)
                 .locateContainer(devServicesConfig.serviceName(), devServicesConfig.shared(), launchMode)
-                .or(() -> ComposeLocator.locateContainer(composeProjectBuildItem,
-                        List.of(devServicesConfig.langfuse().imageName()),
-                        io.quarkiverse.aitelemetry.langfuse.testcontainers.config.LangfuseConfig.DEFAULT_PORT, launchMode,
+                .or(() -> ComposeLocator.locateContainer(composeProjectBuildItem, List.of(web.imageName()), port, launchMode,
                         false))
                 .map(containerAddress -> {
                     var config = QuarkusLangfuseContainer.getExposedConfig(devServicesConfig, containerAddress.getHost(),
@@ -65,15 +61,21 @@ public class LangfuseDevServicesProcessor {
                             .config(config)
                             .build();
                 })
-                .orElseGet(() -> DevServicesResultBuildItem.owned()
-                        .feature(FEATURE)
-                        .description("Langfuse")
-                        .serviceName(devServicesConfig.serviceName())
-                        .serviceConfig(langfuseContainerConfig)
-                        .startable(() -> new QuarkusLangfuseContainer(devServicesConfig))
-                        .postStartHook(container -> devServiceStarted(container, langfuseContainerConfig))
-                        .configProvider(QuarkusLangfuseContainer.getExposedConfig(devServicesConfig))
-                        .build());
+                .orElseGet(() -> createOwnedLangfuseService(devServicesConfig));
+    }
+
+    private static DevServicesResultBuildItem createOwnedLangfuseService(LangfuseDevServicesConfig devServicesConfig) {
+        var containerConfig = devServicesConfig.toLangfuseContainerConfig();
+
+        return DevServicesResultBuildItem.owned()
+                .feature(FEATURE)
+                .description("Langfuse")
+                .serviceName(devServicesConfig.serviceName())
+                .serviceConfig(containerConfig)
+                .startable(() -> new QuarkusLangfuseContainer(containerConfig))
+                .postStartHook(container -> devServiceStarted(container, containerConfig))
+                .configProvider(QuarkusLangfuseContainer.getExposedConfig(devServicesConfig))
+                .build();
     }
 
     private static void devServiceStarted(QuarkusLangfuseContainer container, LangfuseContainerConfig config) {

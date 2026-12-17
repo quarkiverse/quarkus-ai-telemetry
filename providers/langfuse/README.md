@@ -326,7 +326,7 @@ DevServices can be customized under `quarkus.ai-telemetry.langfuse.devservices`:
 | `quarkus.ai-telemetry.langfuse.devservices.service-name` | `String` | `langfuse` | Label for container discovery |
 | `quarkus.ai-telemetry.langfuse.devservices.langfuse.image-version` | `String` | _(Langfuse release the client is generated from)_ | Langfuse release shared by the server and worker images |
 | `quarkus.ai-telemetry.langfuse.devservices.langfuse.image-name` | `String` | _(official image at `image-version`)_ | Langfuse server container image |
-| `quarkus.ai-telemetry.langfuse.devservices.langfuse.port` | `int` | `8080` | Langfuse server port |
+| `quarkus.ai-telemetry.langfuse.devservices.langfuse.port` | `int` | `3000` | Internal web port used for discovery and host port mapping. The image must listen on this port. |
 | `quarkus.ai-telemetry.langfuse.devservices.langfuse.public-key` | `String` | `pk-lf-quarkus` | Project public key. Langfuse 4.96.0 and later require the `pk-lf-` prefix. |
 | `quarkus.ai-telemetry.langfuse.devservices.langfuse.secret-key` | `String` | `sk-lf-quarkus` | Project secret key. Langfuse 4.96.0 and later require the `sk-lf-` prefix. |
 | `quarkus.ai-telemetry.langfuse.devservices.langfuse.startup-timeout` | `Duration` | `PT3M` | Container startup timeout |

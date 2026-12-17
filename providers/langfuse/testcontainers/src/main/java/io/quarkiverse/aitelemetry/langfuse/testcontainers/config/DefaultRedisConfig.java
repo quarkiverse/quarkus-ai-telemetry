@@ -2,36 +2,21 @@ package io.quarkiverse.aitelemetry.langfuse.testcontainers.config;
 
 import java.util.Map;
 
-final class DefaultRedisConfig implements RedisConfig {
-    private final String image;
-    private final String password;
-    private final boolean tlsEnabled;
-    private final Map<String, String> containerEnv;
+record DefaultRedisConfig(
+        String image,
+        String password,
+        boolean tlsEnabled,
+        Map<String, String> containerEnv) implements RedisConfig {
+    DefaultRedisConfig {
+        containerEnv = Map.copyOf(containerEnv);
+    }
 
     DefaultRedisConfig(Builder builder) {
-        this.image = builder.image;
-        this.password = builder.password;
-        this.tlsEnabled = builder.tlsEnabled;
-        this.containerEnv = Map.copyOf(builder.containerEnv);
+        this(builder.image, builder.password, builder.tlsEnabled, builder.containerEnv);
     }
 
     @Override
-    public String image() {
-        return image;
-    }
-
-    @Override
-    public String password() {
-        return password;
-    }
-
-    @Override
-    public boolean tlsEnabled() {
-        return tlsEnabled;
-    }
-
-    @Override
-    public Map<String, String> containerEnv() {
-        return containerEnv;
+    public String toString() {
+        return "DefaultRedisConfig[redacted]";
     }
 }

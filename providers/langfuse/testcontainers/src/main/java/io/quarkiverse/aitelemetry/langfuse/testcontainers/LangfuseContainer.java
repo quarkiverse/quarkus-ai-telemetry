@@ -14,7 +14,6 @@ import org.testcontainers.utility.DockerImageName;
 
 import com.redis.testcontainers.RedisContainer;
 
-import io.quarkiverse.aitelemetry.langfuse.testcontainers.config.LangfuseConfig;
 import io.quarkiverse.aitelemetry.langfuse.testcontainers.config.LangfuseContainerConfig;
 
 /**
@@ -120,12 +119,14 @@ public class LangfuseContainer extends GenericContainer<LangfuseContainer> {
     }
 
     /**
-     * Retrieves the port number currently mapped for the service.
+     * Returns the host port mapped to the configured Langfuse web port.
      *
-     * @return the port number mapped for the service, or the default port if no mapping is found
+     * @return the mapped host port
+     * @throws IllegalStateException if the container has not started
+     * @throws IllegalArgumentException if the configured web port is not mapped
      */
     public int getPort() {
-        return getMappedPort(LangfuseConfig.DEFAULT_PORT);
+        return getMappedPort(config.langfuse().port());
     }
 
     @Override
@@ -247,7 +248,7 @@ public class LangfuseContainer extends GenericContainer<LangfuseContainer> {
      * @return the Langfuse URL
      */
     public String getLangfuseUrl() {
-        return "http://%s:%d".formatted(getHost(), getMappedPort(config.langfuse().port()));
+        return "http://%s:%d".formatted(getHost(), getPort());
     }
 
     /**

@@ -2,43 +2,22 @@ package io.quarkiverse.aitelemetry.langfuse.testcontainers.config;
 
 import java.util.Map;
 
-final class DefaultClickHouseConfig implements ClickHouseConfig {
-    private final String image;
-    private final String username;
-    private final String password;
-    private final String databaseName;
-    private final Map<String, String> containerEnv;
+record DefaultClickHouseConfig(
+        String image,
+        String username,
+        String password,
+        String databaseName,
+        Map<String, String> containerEnv) implements ClickHouseConfig {
+    DefaultClickHouseConfig {
+        containerEnv = Map.copyOf(containerEnv);
+    }
 
     DefaultClickHouseConfig(Builder builder) {
-        this.image = builder.image;
-        this.username = builder.username;
-        this.password = builder.password;
-        this.databaseName = builder.databaseName;
-        this.containerEnv = Map.copyOf(builder.containerEnv);
+        this(builder.image, builder.username, builder.password, builder.databaseName, builder.containerEnv);
     }
 
     @Override
-    public String image() {
-        return image;
-    }
-
-    @Override
-    public String username() {
-        return username;
-    }
-
-    @Override
-    public String password() {
-        return password;
-    }
-
-    @Override
-    public String databaseName() {
-        return databaseName;
-    }
-
-    @Override
-    public Map<String, String> containerEnv() {
-        return containerEnv;
+    public String toString() {
+        return "DefaultClickHouseConfig[redacted]";
     }
 }
