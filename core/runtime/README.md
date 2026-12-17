@@ -13,8 +13,17 @@ Applications need that extension for trace export.
 Extend `ProviderOtelConfig` under the provider's `otel` group to inherit this `SpanFilterType` setting
 for an additional exporter. It selects AI spans and their ancestors (`AI_ONLY`, the default) or all spans (`ALL`).
 The TLS configuration name and `OtlpProxyOptionsConfig` stay under the provider's prefix.
-The TLS name falls back to `quarkus.otel.exporter.otlp.traces.tls-configuration-name`.
-Proxy use defaults to disabled independently of the Quarkus OTLP exporter.
+
+For HTTPS, the additional exporter's
+[`OtlpHttpClientOptionsCustomizer`](src/main/java/io/quarkiverse/aitelemetry/core/otel/OtlpHttpClientOptionsCustomizer.java)
+looks up the provider's TLS name, inherited from `quarkus.otel.exporter.otlp.traces.tls-configuration-name`
+when omitted. An unknown name fails startup. Without a name, the customizer applies the default
+TLS configuration if available. It enables SSL and ALPN even without a registry default. HTTP skips TLS lookup.
+
+Proxy use defaults to disabled. When enabled, an explicit proxy host takes precedence over all JDK
+proxy properties. Without a host, the customizer reads the destination scheme's JDK proxy settings.
+The `io.quarkiverse.aitelemetry.core.otel.transport` category identifies the provider when warning
+about trust-all TLS or reporting the proxy source at DEBUG. It omits connection values.
 
 Use [`OtlpDestination.builder()`](src/main/java/io/quarkiverse/aitelemetry/core/otel/OtlpDestination.java)
 to describe an additional exporter. Supply the base URI, signal path and provider configuration.

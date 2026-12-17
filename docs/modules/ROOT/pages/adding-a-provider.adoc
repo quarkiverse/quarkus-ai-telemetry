@@ -495,7 +495,14 @@ public interface ExampleConfig {
 
 Honor `quarkus.otel.sdk.disabled` at runtime. For an additional exporter, use `otel().spanFilter()` to select AI spans and their ancestors (`AI_ONLY`) or all spans (`ALL`).
 `quarkus.ai-telemetry.example.otel.tls-configuration-name` falls back to `quarkus.otel.exporter.otlp.traces.tls-configuration-name` for HTTPS.
-Configure the proxy independently under `quarkus.ai-telemetry.example.otel.proxy-options.*`. It defaults to disabled.
+An unknown name fails startup. If neither name is set, the additional exporter uses the default TLS configuration when available.
+HTTP skips the TLS registry entirely.
+
+Proxy use is disabled by default. Set `quarkus.ai-telemetry.example.otel.proxy-options.enabled=true` to enable it.
+With an explicit `host`, the additional exporter uses only the provider's proxy settings and keeps the Vert.x default port if you omit `port`.
+Without a host, it reads the JDK system properties `http.proxyHost`, `http.proxyPort`, `http.proxyUser` and `http.proxyPassword` for HTTP or their `https.` counterparts for HTTPS.
+The JDK fallback uses port 80 for HTTP and 443 for HTTPS when the port is unset. A missing JDK host or the value `none` selects a direct connection.
+
 The built-in exporter uses Quarkus OTLP settings and ignores the provider's runtime filter and transport options.
 See the xref:index.adoc#shared-defaults[example application properties] for both phases.
 
