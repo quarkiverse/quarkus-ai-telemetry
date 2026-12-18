@@ -25,4 +25,11 @@ public interface AiTelemetryOtelBuildTimeConfig {
      */
     @WithDefault("ADDITIONAL_EXPORTER")
     ExportTarget exportTarget();
+
+    /**
+     * Copy {@code gen_ai.conversation.id} from parent baggage when a span starts without an explicit ID.
+     * Applies to both export targets when any provider exports traces. All exporters can see the copied ID.
+     */
+    @WithDefault("true")
+    boolean propagateConversationId();
 }
