@@ -1,8 +1,9 @@
 package io.quarkiverse.aitelemetry.core.otel;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 import io.opentelemetry.api.trace.Tracer;
@@ -13,7 +14,8 @@ import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
 import io.opentelemetry.sdk.trace.export.SpanExporter;
 
 final class RecordingSpanExporter implements SpanExporter {
-    private final List<SpanData> spans = new ArrayList<>();
+    private final ConcurrentLinkedQueue<List<SpanData>> batches = new ConcurrentLinkedQueue<>();
+    private final AtomicInteger shutdownCount = new AtomicInteger();
 
     static List<SpanData> recordSpans(Consumer<Tracer> createSpans) {
         var recorder = new RecordingSpanExporter();
@@ -26,12 +28,22 @@ final class RecordingSpanExporter implements SpanExporter {
     }
 
     List<SpanData> exportedSpans() {
-        return List.copyOf(spans);
+        return batches.stream()
+                .flatMap(List::stream)
+                .toList();
+    }
+
+    List<List<SpanData>> exportedBatches() {
+        return List.copyOf(batches);
+    }
+
+    int shutdownCount() {
+        return shutdownCount.get();
     }
 
     @Override
     public CompletableResultCode export(Collection<SpanData> batch) {
-        spans.addAll(batch);
+        batches.add(List.copyOf(batch));
         return CompletableResultCode.ofSuccess();
     }
 
@@ -42,6 +54,7 @@ final class RecordingSpanExporter implements SpanExporter {
 
     @Override
     public CompletableResultCode shutdown() {
+        shutdownCount.incrementAndGet();
         return CompletableResultCode.ofSuccess();
     }
 }

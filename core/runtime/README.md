@@ -14,6 +14,17 @@ Extend `ProviderOtelConfig` under the provider's `otel` group to inherit this `S
 for an additional exporter. It selects AI spans and their ancestors (`AI_ONLY`, the default) or all spans (`ALL`).
 The TLS configuration name and `OtlpProxyOptionsConfig` stay under the provider's prefix.
 
+Extend [`OtlpDestinationProvider`](src/main/java/io/quarkiverse/aitelemetry/core/otel/OtlpDestinationProvider.java)
+and implement `createDestination` to supply an additional exporter's runtime settings.
+With `quarkus.otel.sdk.disabled=true`, the creator returns a no-op `SpanProcessor` before calling
+the provider or looking up Vert.x and TLS. Otherwise it creates one internal
+[`OtlpSpanProcessor`](src/main/java/io/quarkiverse/aitelemetry/core/otel/OtlpSpanProcessor.java)
+per destination. It delegates completed spans, flush, shutdown and close to the SDK's
+`BatchSpanProcessor` with its default settings. The shared Vert.x instance stays available.
+The `io.quarkiverse.aitelemetry.core.otel.processor` category identifies the registered provider
+during initialization and shutdown. Check the transport category for delivery failures, since a
+successful flush alone does not confirm delivery.
+
 For HTTPS, the additional exporter's
 [`OtlpHttpClientOptionsCustomizer`](src/main/java/io/quarkiverse/aitelemetry/core/otel/OtlpHttpClientOptionsCustomizer.java)
 looks up the provider's TLS name, inherited from `quarkus.otel.exporter.otlp.traces.tls-configuration-name`

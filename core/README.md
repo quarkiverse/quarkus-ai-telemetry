@@ -8,7 +8,8 @@ Applications get core and ArC (Quarkus CDI) through their chosen provider. Add `
 Each provider decides which defaults to adopt.
 Langfuse inherits Dev Services enablement and sharing as well as the trace export preference (`quarkus.ai-telemetry.otel.enabled`).
 Each provider decides how to render messages and which additional spans to match.
-For additional exporters, core enriches each destination's copy before applying its span filter.
+For additional exporters, providers extend `OtlpDestinationProvider` to describe the destination.
+Core batches completed spans, enriches each destination's copy and applies its span filter.
 
 - [Runtime](runtime/README.md) supplies extension metadata, the span filter default, provider OTLP settings and configuration builders for the built-in OTLP exporter and LangChain4j capture. Providers can describe additional OTLP destinations and register span contributors for each one. Core supplies the Vert.x HTTP transport and reports failed batches per destination. It also resolves GenAI messages and selects AI spans with their ancestors.
 - [Deployment](deployment/README.md) supplies build-time defaults including the export target, coordinates Dev Services for registered providers and exposes build items for optional integrations.
