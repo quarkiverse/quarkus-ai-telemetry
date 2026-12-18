@@ -1,5 +1,6 @@
 package io.quarkiverse.aitelemetry.langfuse.deployment.config;
 
+import io.quarkiverse.aitelemetry.core.config.ExportTarget;
 import io.quarkus.runtime.annotations.ConfigGroup;
 import io.smallrye.config.WithDefault;
 
@@ -26,27 +27,11 @@ public interface LangfuseOtelBuildTimeConfig {
     boolean enabled();
 
     /**
-     * Selects how to send traces to Langfuse. {@code ALL} adds a dedicated Langfuse exporter alongside
-     * the configured exporters. Only the dedicated exporter enriches spans and applies {@code span-filter}.
-     * {@code LANGFUSE_ONLY} sends spans directly to Langfuse through the standard Quarkus OTLP exporter.
+     * Selects how Langfuse exports traces. The additional exporter enriches spans and applies
+     * {@code span-filter}. The default exporter uses Quarkus OTLP settings.
      *
-     * @return the export target, defaulting to {@link ExportTarget#ALL}
+     * @return the target inherited from {@code quarkus.ai-telemetry.otel.export-target} unless overridden
      */
-    @WithDefault("ALL")
+    @WithDefault("${quarkus.ai-telemetry.otel.export-target}")
     ExportTarget exportTarget();
-
-    /**
-     * Export routes for Langfuse traces.
-     */
-    enum ExportTarget {
-        /**
-         * Adds the dedicated Langfuse span processor alongside existing exporters.
-         */
-        ALL,
-
-        /**
-         * Configures the standard Quarkus OTLP exporter for Langfuse without the dedicated processor.
-         */
-        LANGFUSE_ONLY;
-    }
 }

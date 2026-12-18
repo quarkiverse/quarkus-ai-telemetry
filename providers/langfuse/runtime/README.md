@@ -23,17 +23,18 @@ The compiled classes of the [client](../client/README.md) module are unpacked in
 Published to Maven Central and managed by the [BOM](../../../bom/README.md). The deployment module depends on it.
 
 This module brings in [core runtime](../../../core/runtime/README.md) transitively for applications. OpenTelemetry and Quarkus LangChain4j remain optional.
-Core supplies the [LangChain4j capture defaults](../../../docs/modules/ROOT/pages/langfuse/opentelemetry.adoc) requested by Langfuse. The OTLP configuration for `LANGFUSE_ONLY` stays in this module.
+Core supplies the [LangChain4j capture defaults](../../../docs/modules/ROOT/pages/langfuse/opentelemetry.adoc) requested by Langfuse. The OTLP configuration for `DEFAULT_EXPORTER` stays in this module.
 
 ## Span export
 
-With `export-target=ALL`, the dedicated exporter adds `langfuse.environment` to each span and renders
+With `export-target=ADDITIONAL_EXPORTER`, the dedicated exporter adds `langfuse.environment` to each span and renders
 core's resolved messages as `langfuse.trace.input` and `langfuse.trace.output` before filtering.
+The filter inherits `quarkus.ai-telemetry.otel.span-filter` unless overridden for Langfuse.
 The default `AI_ONLY` filter keeps spans with a `gen_ai.*` attribute other than `gen_ai.conversation.id`,
 spans with any `langfuse.observation.*` attribute and their same-trace ancestors in the current batch.
 An environment-only span can survive only as an ancestor. `span-filter=ALL` keeps the entire enriched batch.
 
-`export-target=LANGFUSE_ONLY` uses the standard Quarkus OTLP exporter without either step.
+`export-target=DEFAULT_EXPORTER` uses the standard Quarkus OTLP exporter without either step.
 See [OpenTelemetry Integration](../../../docs/modules/ROOT/pages/langfuse/opentelemetry.adoc) for the message formats and settings.
 
 ## Build

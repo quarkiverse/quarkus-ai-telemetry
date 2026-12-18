@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
@@ -17,18 +18,20 @@ import org.jboss.shrinkwrap.api.spec.JavaArchive;
 import org.junit.jupiter.api.Test;
 
 import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.sdk.trace.SpanProcessor;
 import io.opentelemetry.semconv.incubating.GenAiIncubatingAttributes;
 import io.quarkiverse.aitelemetry.langfuse.config.LangfuseConfig;
-import io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessor;
+import io.quarkus.arc.All;
 import io.quarkus.test.QuarkusExtensionTest;
 
 /**
- * Verifies that the {@link LangfuseSpanProcessor} registered for {@code export-target=ALL} ships spans over HTTPS to a
+ * Verifies that the additional processor registered for {@code export-target=ADDITIONAL_EXPORTER} ships spans over
+ * HTTPS to a
  * Langfuse instance whose certificate is trusted through a named Quarkus TLS configuration.
  */
 abstract class BaseHttpsSpanExportTests {
     static final String TLS_CONFIGURATION_NAME = "langfuse-test";
-    static final String FAILURE_LOGGER = "io.quarkiverse.aitelemetry.langfuse.otel.FailureLoggingSpanExporter";
+    static final String FAILURE_LOGGER = "io.quarkiverse.aitelemetry.core.otel.transport";
 
     private static final String PUBLIC_KEY = "pk-lf-test";
     private static final String SECRET_KEY = "sk-lf-test";
@@ -38,7 +41,8 @@ abstract class BaseHttpsSpanExportTests {
     Tracer tracer;
 
     @Inject
-    LangfuseSpanProcessor langfuseSpanProcessor;
+    @All
+    List<SpanProcessor> processors;
 
     @Inject
     LangfuseConfig langfuseConfig;
@@ -54,6 +58,7 @@ abstract class BaseHttpsSpanExportTests {
                 .setBeforeAllCustomizer(langfuse::start)
                 .setAfterAllCustomizer(langfuse::stop)
                 .overrideConfigKey("quarkus.ai-telemetry.langfuse.devservices.enabled", "false")
+                .overrideConfigKey("quarkus.otel.exporter.otlp.enabled", "false")
                 // Sample every span: Quarkus 4 defaults to 10%, which would make the export assertions flaky
                 .overrideConfigKey("quarkus.otel.traces.sampler", "always_on")
                 .overrideConfigKey("quarkus.tls.%s.trust-store.pem.certs".formatted(TLS_CONFIGURATION_NAME),
@@ -78,7 +83,8 @@ abstract class BaseHttpsSpanExportTests {
                 .startSpan()
                 .end();
 
-        assertThat(this.langfuseSpanProcessor.forceFlush().join(10, TimeUnit.SECONDS).isSuccess())
+        assertThat(SpanProcessor.composite(processors)
+                .forceFlush().join(10, TimeUnit.SECONDS).isSuccess())
                 .as("Langfuse span export over HTTPS should complete successfully")
                 .isTrue();
 

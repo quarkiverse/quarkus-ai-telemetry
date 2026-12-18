@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.TimeUnit;
@@ -20,15 +21,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.sdk.trace.SpanProcessor;
 import io.opentelemetry.semconv.incubating.GenAiIncubatingAttributes;
+import io.quarkiverse.aitelemetry.core.config.OtlpProxyOptionsConfig;
 import io.quarkiverse.aitelemetry.langfuse.config.LangfuseConfig;
-import io.quarkiverse.aitelemetry.langfuse.config.LangfuseOtelConfig.ProxyOptionsConfig;
 import io.quarkiverse.aitelemetry.langfuse.deployment.WiremockAware;
-import io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessor;
+import io.quarkus.arc.All;
 import io.quarkus.test.QuarkusExtensionTest;
 
 /**
- * Verifies that the {@link LangfuseSpanProcessor} registered for {@code export-target=ALL} actually ships spans to the
+ * Verifies that the additional processor registered for {@code export-target=ADDITIONAL_EXPORTER} actually ships spans
+ * to the
  * Langfuse OTLP ingestion endpoint over the {@code quarkus-opentelemetry} Vert.x sender, with the headers Langfuse
  * requires.
  */
@@ -42,6 +45,7 @@ class LangfuseSpanExportTests extends WiremockAware {
     static final QuarkusExtensionTest extensionTest = new QuarkusExtensionTest()
             .setArchiveProducer(() -> ShrinkWrap.create(JavaArchive.class))
             .overrideConfigKey("quarkus.ai-telemetry.langfuse.devservices.enabled", "false")
+            .overrideConfigKey("quarkus.otel.exporter.otlp.enabled", "false")
             .overrideRuntimeConfigKey(LangfuseConfig.BASE_URL_KEY, wiremockUrlForConfig())
             .overrideRuntimeConfigKey(LangfuseConfig.PUBLIC_KEY, PUBLIC_KEY)
             .overrideRuntimeConfigKey(LangfuseConfig.SECRET_KEY, SECRET_KEY)
@@ -53,7 +57,8 @@ class LangfuseSpanExportTests extends WiremockAware {
     Tracer tracer;
 
     @Inject
-    LangfuseSpanProcessor langfuseSpanProcessor;
+    @All
+    List<SpanProcessor> processors;
 
     @Inject
     LangfuseConfig langfuseConfig;
@@ -72,11 +77,11 @@ class LangfuseSpanExportTests extends WiremockAware {
     @Test
     void proxyIsDisabledByDefault() {
         assertThat(this.langfuseConfig.otel().proxyOptions())
-                .returns(false, ProxyOptionsConfig::enabled)
-                .returns(Optional.empty(), ProxyOptionsConfig::host)
-                .returns(OptionalInt.empty(), ProxyOptionsConfig::port)
-                .returns(Optional.empty(), ProxyOptionsConfig::username)
-                .returns(Optional.empty(), ProxyOptionsConfig::password);
+                .returns(false, OtlpProxyOptionsConfig::enabled)
+                .returns(Optional.empty(), OtlpProxyOptionsConfig::host)
+                .returns(OptionalInt.empty(), OtlpProxyOptionsConfig::port)
+                .returns(Optional.empty(), OtlpProxyOptionsConfig::username)
+                .returns(Optional.empty(), OtlpProxyOptionsConfig::password);
     }
 
     @Test
@@ -86,7 +91,8 @@ class LangfuseSpanExportTests extends WiremockAware {
                 .startSpan()
                 .end();
 
-        assertThat(langfuseSpanProcessor.forceFlush().join(10, TimeUnit.SECONDS).isSuccess())
+        assertThat(SpanProcessor.composite(processors)
+                .forceFlush().join(10, TimeUnit.SECONDS).isSuccess())
                 .as("Langfuse span export should complete successfully")
                 .isTrue();
 

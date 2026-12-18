@@ -8,11 +8,10 @@ import org.junit.jupiter.params.BeforeParameterizedClassInvocation;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory;
-import io.quarkiverse.aitelemetry.langfuse.otel.LangfuseOtelConfigSourceFactory;
 
 @CsvSource({
-        "ALL, unset, unset",
-        "LANGFUSE_ONLY, unset, unset"
+        "ADDITIONAL_EXPORTER, unset, unset",
+        "DEFAULT_EXPORTER, unset, unset"
 })
 class OtelCaptureDefaultsDisabledTests extends BaseOtelExportTests {
     private static final String APPLICATION_ENDPOINT = "http://localhost:14317";
@@ -22,8 +21,8 @@ class OtelCaptureDefaultsDisabledTests extends BaseOtelExportTests {
         expectCaptureRegistrations(1, 0);
         extensionTest.overrideConfigKey("quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled", "false")
                 .overrideRuntimeConfigKey(LangChain4jTracingConfigSourceFactory.LC4J_TRACING_INCLUDE_PROMPT, "true");
-        if (exportTarget.equals("ALL")) {
-            extensionTest.overrideRuntimeConfigKey(LangfuseOtelConfigSourceFactory.OTEL_ENDPOINT_KEY, APPLICATION_ENDPOINT);
+        if (exportTarget.equals("ADDITIONAL_EXPORTER")) {
+            extensionTest.overrideRuntimeConfigKey("quarkus.otel.exporter.otlp.endpoint", APPLICATION_ENDPOINT);
         }
     }
 
@@ -38,15 +37,15 @@ class OtelCaptureDefaultsDisabledTests extends BaseOtelExportTests {
     @Test
     void preservesSelectedExportRoute() {
         var config = ConfigProvider.getConfig();
-        var endpoint = config.getValue(LangfuseOtelConfigSourceFactory.OTEL_ENDPOINT_KEY, String.class);
-        if (exportTarget.equals("ALL")) {
-            assertThat(spanProcessorInstance.isResolvable())
+        var endpoint = config.getValue("quarkus.otel.exporter.otlp.endpoint", String.class);
+        if (exportTarget.equals("ADDITIONAL_EXPORTER")) {
+            assertThat(hasAdditionalProcessor())
                     .isTrue();
             assertThat(endpoint)
                     .isEqualTo(APPLICATION_ENDPOINT);
         } else {
-            assertThat(spanProcessorInstance.isUnsatisfied())
-                    .isTrue();
+            assertThat(hasAdditionalProcessor())
+                    .isFalse();
             assertThat(endpoint)
                     .isEqualTo("http://localhost:3000/api/public/otel");
         }

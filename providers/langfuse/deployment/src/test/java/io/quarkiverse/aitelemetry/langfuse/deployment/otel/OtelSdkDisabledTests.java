@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.BeforeParameterizedClassInvocation;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import io.opentelemetry.sdk.trace.SpanProcessor;
+
 @CsvSource("unset, unset, unset")
 class OtelSdkDisabledTests extends BaseOtelExportTests {
     @BeforeParameterizedClassInvocation
@@ -20,14 +22,11 @@ class OtelSdkDisabledTests extends BaseOtelExportTests {
     }
 
     @Test
-    void langfuseSpanProcessorIsNoop() {
-        assertThat(spanProcessorInstance.isResolvable())
-                .as("LangfuseSpanProcessor bean should be registered")
-                .isTrue();
-
-        assertThat(spanProcessorInstance.get()
-                .isNoop())
-                .as("LangfuseSpanProcessor should be a no-op when the OTel SDK is disabled")
-                .isTrue();
+    void keepsBothProcessorsInactive() {
+        assertThat(processors)
+                .hasSize(2)
+                .allSatisfy(processor -> assertThat(processor)
+                        .returns(false, SpanProcessor::isStartRequired)
+                        .returns(false, SpanProcessor::isEndRequired));
     }
 }

@@ -90,7 +90,7 @@ public interface LangfuseConfig {
 
     /**
      * The environment name that the dedicated Langfuse exporter adds to each span as
-     * {@code langfuse.environment} before filtering when {@code export-target=ALL}.
+     * {@code langfuse.environment} before filtering when {@code export-target=ADDITIONAL_EXPORTER}.
      *
      * @return the environment name, defaulting to {@code default}
      */

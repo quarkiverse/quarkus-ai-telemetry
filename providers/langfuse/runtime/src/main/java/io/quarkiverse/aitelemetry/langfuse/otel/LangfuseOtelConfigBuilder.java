@@ -1,34 +1,39 @@
 package io.quarkiverse.aitelemetry.langfuse.otel;
 
-import io.quarkus.runtime.configuration.ConfigBuilder;
-import io.smallrye.config.SmallRyeConfigBuilder;
+import java.util.Map;
+import java.util.Set;
+
+import io.quarkiverse.aitelemetry.core.otel.DefaultOtlpConfigBuilder;
+import io.quarkiverse.aitelemetry.langfuse.config.LangfuseConfig;
 
 /**
- * Quarkus {@link ConfigBuilder} that registers a {@link LangfuseOtelConfigSourceFactory} to
- * derive OpenTelemetry OTLP exporter configuration from existing Langfuse connection properties.
- * <p>
- * Langfuse registers this builder for {@code export-target=LANGFUSE_ONLY} when both OpenTelemetry
- * tracing and the Langfuse integration are enabled at build time.
- *
- * @see LangfuseOtelConfigSourceFactory
+ * Derives the built-in Quarkus OTLP exporter defaults for Langfuse.
+ * Explicit endpoint, headers and protocol settings take precedence independently.
  */
-public class LangfuseOtelConfigBuilder implements ConfigBuilder {
+public class LangfuseOtelConfigBuilder extends DefaultOtlpConfigBuilder {
     /**
-     * Registers the {@link LangfuseOtelConfigSourceFactory} so that OTel exporter
-     * properties are derived from Langfuse configuration at config resolution time.
+     * Creates the builder for the Langfuse URL and project keys.
      */
-    @Override
-    public SmallRyeConfigBuilder configBuilder(SmallRyeConfigBuilder builder) {
-        return builder.withSources(new LangfuseOtelConfigSourceFactory());
+    public LangfuseOtelConfigBuilder() {
+        super("LangfuseOtelConfigSource",
+                Set.of(LangfuseConfig.BASE_URL_KEY, LangfuseConfig.PUBLIC_KEY, LangfuseConfig.SECRET_KEY));
     }
 
-    /**
-     * Returns a low priority so that the OpenTelemetry extension's own config builder
-     * runs first and establishes its defaults and fallbacks before this builder layers
-     * the Langfuse-derived values on top.
-     */
     @Override
-    public int priority() {
-        return Integer.MIN_VALUE + 50;
+    protected String endpoint(Map<String, String> inputs) {
+        return inputs.get(LangfuseConfig.BASE_URL_KEY)
+                .replaceFirst("/+$", "")
+                .concat("/api/public/otel");
+    }
+
+    @Override
+    protected String headers(Map<String, String> inputs) {
+        return "Authorization=%s".formatted(LangfuseAuthorization.basic(inputs.get(LangfuseConfig.PUBLIC_KEY),
+                inputs.get(LangfuseConfig.SECRET_KEY)));
+    }
+
+    @Override
+    protected String protocol() {
+        return "http/protobuf";
     }
 }

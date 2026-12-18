@@ -24,7 +24,7 @@ Published to Maven Central and managed by the [BOM](../../../bom/README.md). It 
 
 `LangfuseDevServicesProcessor` produces a `ProviderDevServicesBuildItem` with the Langfuse feature, settings, base URL property name and discovery callback. Core registers the feature and decides whether to invoke the callback. An application-supplied `quarkus.ai-telemetry.langfuse.base-url` skips discovery and startup. Langfuse owns label and Compose discovery, stack configuration and the Dev UI link.
 
-`quarkus.ai-telemetry.langfuse.otel.enabled` defaults to `quarkus.ai-telemetry.otel.enabled`. Both exporter steps require `quarkus.ai-telemetry.langfuse.otel.enabled=true` and a present `OpenTelemetryAvailableBuildItem` with tracing enabled. The export target selects the OTLP configuration builder (`LANGFUSE_ONLY`) or the dedicated span processor (`ALL`).
+`quarkus.ai-telemetry.langfuse.otel.enabled` defaults to `quarkus.ai-telemetry.otel.enabled`. Both exporter steps require `quarkus.ai-telemetry.langfuse.otel.enabled=true` and a present `OpenTelemetryAvailableBuildItem` with tracing enabled. The export target selects the OTLP configuration builder (`DEFAULT_EXPORTER`) or the dedicated span processor (`ADDITIONAL_EXPORTER`).
 
 Under the same conditions, Langfuse produces one `LangChain4jTracingDefaultsRequestBuildItem` for either target. Core checks LangChain4j availability and the application-wide capture switch before registering [capture defaults](../../../docs/modules/ROOT/pages/langfuse/opentelemetry.adoc). Export works without LangChain4j. The client and operations beans work without either integration.
 

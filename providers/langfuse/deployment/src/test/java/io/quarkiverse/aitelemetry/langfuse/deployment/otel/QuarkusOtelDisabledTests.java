@@ -4,8 +4,8 @@ import org.junit.jupiter.params.BeforeParameterizedClassInvocation;
 import org.junit.jupiter.params.provider.CsvSource;
 
 @CsvSource({
-        "ALL, false, true",
-        "LANGFUSE_ONLY, false, true"
+        "ADDITIONAL_EXPORTER, false, true",
+        "DEFAULT_EXPORTER, false, true"
 })
 class QuarkusOtelDisabledTests extends BaseOtelDisabledTests {
     @BeforeParameterizedClassInvocation

@@ -1,5 +1,6 @@
 package io.quarkiverse.aitelemetry.langfuse.it;
 
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import jakarta.ws.rs.GET;
@@ -10,10 +11,11 @@ import jakarta.ws.rs.core.MediaType;
 
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.trace.Tracer;
-import io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessor;
+import io.opentelemetry.sdk.trace.SpanProcessor;
+import io.quarkus.arc.All;
 
 /**
- * Emits a GenAI span and flushes the {@link LangfuseSpanProcessor}, so a test can verify that the exporter works in the
+ * Emits a GenAI span and flushes the registered processors, so a test can verify that the exporter works in the
  * running application, including when it is a native executable.
  */
 @Path("/otel-export")
@@ -21,11 +23,11 @@ public class OtelExportResource {
     private static final AttributeKey<String> GEN_AI_OPERATION_NAME = AttributeKey.stringKey("gen_ai.operation.name");
 
     private final Tracer tracer;
-    private final LangfuseSpanProcessor langfuseSpanProcessor;
+    private final SpanProcessor processors;
 
-    OtelExportResource(Tracer tracer, LangfuseSpanProcessor langfuseSpanProcessor) {
+    OtelExportResource(Tracer tracer, @All List<SpanProcessor> processors) {
         this.tracer = tracer;
-        this.langfuseSpanProcessor = langfuseSpanProcessor;
+        this.processors = SpanProcessor.composite(processors);
     }
 
     @GET
@@ -36,6 +38,8 @@ public class OtelExportResource {
                 .startSpan()
                 .end();
 
-        return Boolean.toString(this.langfuseSpanProcessor.forceFlush().join(10, TimeUnit.SECONDS).isSuccess());
+        return Boolean.toString(processors.forceFlush()
+                .join(10, TimeUnit.SECONDS)
+                .isSuccess());
     }
 }

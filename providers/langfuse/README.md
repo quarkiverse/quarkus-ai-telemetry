@@ -111,13 +111,13 @@ quarkus.ai-telemetry.langfuse.secret-key=sk-lf-...
 | `quarkus.ai-telemetry.langfuse.log-requests` | `boolean` | `false` | Log outgoing requests |
 | `quarkus.ai-telemetry.langfuse.log-responses` | `boolean` | `false` | Log incoming responses |
 | `quarkus.ai-telemetry.langfuse.pretty-print` | `boolean` | `false` | Pretty-print JSON bodies in logs |
-| `quarkus.ai-telemetry.langfuse.environment` | `String` | `default` | Environment added to each span before filtering when `export-target=ALL` |
+| `quarkus.ai-telemetry.langfuse.environment` | `String` | `default` | Environment added to each span before filtering when `export-target=ADDITIONAL_EXPORTER` |
 | `quarkus.ai-telemetry.langfuse.otel.enabled` | `boolean` | `${quarkus.ai-telemetry.otel.enabled}` | Enable Langfuse trace export and request LangChain4j capture defaults when OpenTelemetry tracing is enabled at build time |
-| `quarkus.ai-telemetry.langfuse.otel.export-target` | `String` | `ALL` | Export target (build time): `ALL` (Langfuse + other OTLP backends) or `LANGFUSE_ONLY` |
-| `quarkus.ai-telemetry.langfuse.otel.trace-ingestion-url` | `String` | `<base-url>/api/public/otel/v1/traces` | Override the OTLP trace ingestion endpoint (applies when `export-target=ALL`) |
-| `quarkus.ai-telemetry.langfuse.otel.span-filter` | `String` | `AI_ONLY` | With `export-target=ALL`, keep [AI spans and their ancestors](#ai-span-filtering) or set `ALL` to keep every enriched span |
-| `quarkus.ai-telemetry.langfuse.otel.tls-configuration-name` | `String` | `${quarkus.otel.exporter.otlp.traces.tls-configuration-name:}` | Named TLS configuration (`quarkus.tls.<name>.*`) for HTTPS export (applies when `export-target=ALL`) |
-| `quarkus.ai-telemetry.langfuse.otel.proxy-options.enabled` | `boolean` | `false` | Enable/disable proxy for OTel export (applies when `export-target=ALL`) |
+| `quarkus.ai-telemetry.langfuse.otel.export-target` | `ExportTarget` | `${quarkus.ai-telemetry.otel.export-target}` | Build-time target, either `ADDITIONAL_EXPORTER` or `DEFAULT_EXPORTER` |
+| `quarkus.ai-telemetry.langfuse.otel.trace-ingestion-url` | `String` | `<base-url>/api/public/otel/v1/traces` | Override the OTLP trace ingestion endpoint (applies when `export-target=ADDITIONAL_EXPORTER`) |
+| `quarkus.ai-telemetry.langfuse.otel.span-filter` | `SpanFilterType` | `${quarkus.ai-telemetry.otel.span-filter}` | With `export-target=ADDITIONAL_EXPORTER`, keep [AI spans and their ancestors](#ai-span-filtering) or set `ALL` to keep every enriched span |
+| `quarkus.ai-telemetry.langfuse.otel.tls-configuration-name` | `String` | `${quarkus.otel.exporter.otlp.traces.tls-configuration-name:}` | Named TLS configuration (`quarkus.tls.<name>.*`) for HTTPS export (applies when `export-target=ADDITIONAL_EXPORTER`) |
+| `quarkus.ai-telemetry.langfuse.otel.proxy-options.enabled` | `boolean` | `false` | Enable/disable proxy for OTel export (applies when `export-target=ADDITIONAL_EXPORTER`) |
 | `quarkus.ai-telemetry.langfuse.otel.proxy-options.host` | `String` | _none_ | Proxy host (falls back to `https.proxyHost`/`http.proxyHost` JDK system properties) |
 | `quarkus.ai-telemetry.langfuse.otel.proxy-options.port` | `int` | `3128` | Proxy port (falls back to `https.proxyPort`/`http.proxyPort` JDK system properties) |
 | `quarkus.ai-telemetry.langfuse.otel.proxy-options.username` | `String` | _none_ | Proxy username (falls back to `https.proxyUser`/`http.proxyUser` JDK system properties) |
@@ -214,17 +214,18 @@ This is a standard Quarkus OpenTelemetry setting and applies to all exporters, n
 ### Export Target
 
 The build-time property `quarkus.ai-telemetry.langfuse.otel.export-target` controls how spans reach Langfuse.
+It inherits `quarkus.ai-telemetry.otel.export-target`, which defaults to `ADDITIONAL_EXPORTER`. An explicit Langfuse setting takes precedence.
 
-- **`ALL`** (default) adds a dedicated Langfuse span processor alongside your other exporters. It enriches each span before applying `span-filter` to the Langfuse copy. These export steps leave other exporters unaffected. See [AI Span Filtering](#ai-span-filtering).
-- **`LANGFUSE_ONLY`** directs the standard Quarkus OTLP exporter to Langfuse, as in the [manual Quarkus LangChain4j configuration](https://docs.quarkiverse.io/quarkus-langchain4j/dev/observability.html#_manual_configuration_without_quarkus_langfuse). It sends all sampled spans without the dedicated processor's enrichment or filtering. The `span-filter` setting has no effect.
+- **`ADDITIONAL_EXPORTER`** (default) adds a dedicated Langfuse span processor alongside your other exporters. It enriches each span before applying `span-filter` to the Langfuse copy. These export steps leave other exporters unaffected. See [AI Span Filtering](#ai-span-filtering).
+- **`DEFAULT_EXPORTER`** directs the standard Quarkus OTLP exporter to Langfuse, as in the [manual Quarkus LangChain4j configuration](https://docs.quarkiverse.io/quarkus-langchain4j/dev/observability.html#_manual_configuration_without_quarkus_langfuse). It sends all sampled spans without the dedicated processor's enrichment or filtering. The `span-filter` setting has no effect.
 
 ```properties
-quarkus.ai-telemetry.langfuse.otel.export-target=LANGFUSE_ONLY
+quarkus.ai-telemetry.langfuse.otel.export-target=DEFAULT_EXPORTER
 ```
 
 ### HTTPS / TLS
 
-When `quarkus.ai-telemetry.langfuse.base-url` (or `trace-ingestion-url`) uses `https://` and `export-target=ALL` (the default), the dedicated Langfuse OTel exporter automatically connects over TLS with ALPN enabled.
+When `quarkus.ai-telemetry.langfuse.base-url` (or `trace-ingestion-url`) uses `https://` and `export-target=ADDITIONAL_EXPORTER` (the default), the dedicated Langfuse OTel exporter automatically connects over TLS with ALPN enabled.
 
 By default, the exporter uses the Quarkus TLS registry and honours the TLS configuration specified in `quarkus.ai-telemetry.langfuse.otel.tls-configuration-name`. This setting defaults to `${quarkus.otel.exporter.otlp.traces.tls-configuration-name:}` (the OTel traces exporter's TLS configuration), falling back to the default `quarkus.tls.*` configuration if neither is explicitly set.
 
@@ -237,11 +238,11 @@ quarkus.ai-telemetry.langfuse.otel.tls-configuration-name=langfuse-tls
 quarkus.tls.langfuse-tls.trust-store.pem.certs=/path/to/langfuse-ca.crt
 ```
 
-> **Note:** When using `export-target=LANGFUSE_ONLY`, the standard Quarkus OpenTelemetry exporter is used instead, and TLS is configured using the standard `quarkus.otel.exporter.otlp.*` TLS configuration properties.
+> **Note:** When using `export-target=DEFAULT_EXPORTER`, the standard Quarkus OpenTelemetry exporter is used instead, and TLS is configured using the standard `quarkus.otel.exporter.otlp.*` TLS configuration properties.
 
 ### Proxy Support
 
-When `export-target=ALL`, the dedicated Langfuse exporter can connect through an HTTP/HTTPS proxy via `quarkus.ai-telemetry.langfuse.otel.proxy-options.*`:
+When `export-target=ADDITIONAL_EXPORTER`, the dedicated Langfuse exporter can connect through an HTTP/HTTPS proxy via `quarkus.ai-telemetry.langfuse.otel.proxy-options.*`:
 
 ```properties
 quarkus.ai-telemetry.langfuse.otel.proxy-options.enabled=true
@@ -257,7 +258,9 @@ When span exports to Langfuse fail (for instance due to TLS handshake errors, ne
 
 ### AI Span Filtering
 
-With `export-target=ALL`, the dedicated exporter defaults to `span-filter=AI_ONLY`. A span qualifies if it meets either rule.
+With `export-target=ADDITIONAL_EXPORTER`, Langfuse inherits `quarkus.ai-telemetry.otel.span-filter` at runtime.
+Set `quarkus.ai-telemetry.langfuse.otel.span-filter` to override it. If neither is set, the filter defaults to `AI_ONLY`.
+With `AI_ONLY`, a span qualifies if it meets either rule.
 
 - It has a `gen_ai.*` attribute other than `gen_ai.conversation.id`, such as `gen_ai.request.model`.
 - It has any `langfuse.observation.*` attribute, such as `langfuse.observation.type=chain` or `langfuse.observation.level`.
@@ -274,7 +277,7 @@ quarkus.ai-telemetry.langfuse.otel.span-filter=ALL
 
 ### Trace Enrichment
 
-With `export-target=ALL`, the dedicated exporter adds `langfuse.environment` to every span before filtering, even with `span-filter=ALL`.
+With `export-target=ADDITIONAL_EXPORTER`, the dedicated exporter adds `langfuse.environment` to every span before filtering, even with `span-filter=ALL`.
 Set `quarkus.ai-telemetry.langfuse.environment` to override the value `default`.
 The exporter maps [GenAI messages](https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/) independently for each side.
 
@@ -313,7 +316,7 @@ quarkus.ai-telemetry.langfuse.otel.enabled=false
 
 Langfuse also skips both registrations if `quarkus-opentelemetry` is absent, `quarkus.otel.enabled=false` or `quarkus.otel.traces.enabled=false`. The client and operations beans remain available.
 
-Setting `quarkus.otel.sdk.disabled=true` at runtime stops SDK export without changing build-time registrations. With the default `ALL` target, the Langfuse span processor becomes a no-op.
+Setting `quarkus.otel.sdk.disabled=true` at runtime stops SDK export without changing build-time registrations. With the default `ADDITIONAL_EXPORTER` target, the Langfuse span processor becomes a no-op.
 
 ## Dev Services
 

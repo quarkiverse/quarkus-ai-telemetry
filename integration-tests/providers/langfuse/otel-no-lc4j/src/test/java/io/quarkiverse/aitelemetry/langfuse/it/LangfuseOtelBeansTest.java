@@ -11,18 +11,20 @@ import org.eclipse.microprofile.config.ConfigProvider;
 import org.eclipse.microprofile.config.spi.ConfigSource;
 import org.junit.jupiter.api.Test;
 
+import io.opentelemetry.sdk.trace.SpanProcessor;
 import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory;
 import io.quarkiverse.aitelemetry.langfuse.api.LangfuseApi;
 import io.quarkiverse.aitelemetry.langfuse.client.QuarkusLangfuseAsyncClient;
 import io.quarkiverse.aitelemetry.langfuse.client.QuarkusLangfuseClient;
-import io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessor;
+import io.quarkus.arc.All;
 import io.quarkus.test.junit.QuarkusTest;
 
 @QuarkusTest
 class LangfuseOtelBeansTest {
 
     @Inject
-    Instance<LangfuseSpanProcessor> langfuseSpanProcessorInstance;
+    @All
+    List<SpanProcessor> processors;
 
     @Inject
     Instance<QuarkusLangfuseClient> quarkusLangfuseClientInstance;
@@ -34,10 +36,10 @@ class LangfuseOtelBeansTest {
     Instance<LangfuseApi> langfuseApiInstance;
 
     @Test
-    void langfuseSpanProcessorBeanPresent() {
-        assertThat(langfuseSpanProcessorInstance.isResolvable())
-                .as("LangfuseSpanProcessor should be present when OTel is available and enabled with export-target=ALL")
-                .isTrue();
+    void discoversAnAdditionalExporterWithoutLangChain4j() {
+        assertThat(processors)
+                .filteredOn(SpanProcessor::isEndRequired)
+                .hasSize(1);
     }
 
     @Test

@@ -4,6 +4,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
@@ -16,9 +17,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
 import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.sdk.trace.SpanProcessor;
 import io.opentelemetry.semconv.incubating.GenAiIncubatingAttributes;
 import io.quarkiverse.aitelemetry.langfuse.config.LangfuseConfig;
-import io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessor;
+import io.quarkus.arc.All;
 import io.quarkus.test.QuarkusExtensionTest;
 
 /**
@@ -26,7 +28,7 @@ import io.quarkus.test.QuarkusExtensionTest;
  * (the symptom reported in issue #158): exactly one warning naming the target URL must be logged.
  */
 class LangfuseSpanExportRejectedTests {
-    private static final String FAILURE_LOGGER = "io.quarkiverse.aitelemetry.langfuse.otel.FailureLoggingSpanExporter";
+    private static final String FAILURE_LOGGER = "io.quarkiverse.aitelemetry.core.otel.transport";
     private static final String TLS_CONFIGURATION_NAME = "langfuse-test";
     private static final HttpsLangfuseServer LANGFUSE = new HttpsLangfuseServer(400);
 
@@ -37,6 +39,7 @@ class LangfuseSpanExportRejectedTests {
             .setBeforeAllCustomizer(LANGFUSE::start)
             .setAfterAllCustomizer(LANGFUSE::stop)
             .overrideConfigKey("quarkus.ai-telemetry.langfuse.devservices.enabled", "false")
+            .overrideConfigKey("quarkus.otel.exporter.otlp.enabled", "false")
             // Sample every span: Quarkus 4 defaults to 10%, which would make the export assertions flaky
             .overrideConfigKey("quarkus.otel.traces.sampler", "always_on")
             .overrideConfigKey("quarkus.tls.%s.trust-store.pem.certs".formatted(TLS_CONFIGURATION_NAME),
@@ -52,14 +55,15 @@ class LangfuseSpanExportRejectedTests {
                     .satisfies(logRecord -> assertThat(logRecord.getLevel()).isEqualTo(Level.WARNING))
                     .extracting(logRecord -> ((ExtLogRecord) logRecord).getFormattedMessage())
                     .asString()
-                    .startsWith("Failed to export 1 span(s) to Langfuse at https://localhost:")
+                    .startsWith("Failed to export 1 span(s) to langfuse at https://localhost:")
                     .contains("%s: server responded with HTTP 400".formatted(HttpsLangfuseServer.TRACES_PATH)));
 
     @Inject
     Tracer tracer;
 
     @Inject
-    LangfuseSpanProcessor langfuseSpanProcessor;
+    @All
+    List<SpanProcessor> processors;
 
     @Test
     void rejectedExportLogsWarning() {
@@ -68,7 +72,8 @@ class LangfuseSpanExportRejectedTests {
                 .startSpan()
                 .end();
 
-        this.langfuseSpanProcessor.forceFlush()
+        SpanProcessor.composite(processors)
+                .forceFlush()
                 .join(15, TimeUnit.SECONDS);
 
         assertThat(HttpsLangfuseServer.client().find(postRequestedFor(urlPathEqualTo(HttpsLangfuseServer.TRACES_PATH))))
