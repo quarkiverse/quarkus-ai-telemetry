@@ -27,7 +27,27 @@ final class PackageStubs {
             }
             """;
 
+    private static final String OTEL_CONFIG = """
+            public interface LangfuseOtelBuildTimeConfig {
+                enum ExportTarget { ALL, LANGFUSE_ONLY }
+                ExportTarget exportTarget();
+            }
+            """;
+
+    private static final String RUNTIME_OTEL_CONFIG = """
+            public interface LangfuseOtelConfig {
+                enum SpanFilterType { ALL, AI_ONLY }
+                SpanFilterType spanFilter();
+                interface ProxyOptionsConfig { boolean enabled(); }
+                ProxyOptionsConfig proxyOptions();
+            }
+            """;
+
     private static final Map<String, String> TYPES = Map.ofEntries(
+            Map.entry("io.quarkiverse.langfuse.config.LangfuseOtelConfig", RUNTIME_OTEL_CONFIG),
+            Map.entry("io.quarkiverse.aitelemetry.langfuse.config.LangfuseOtelConfig", RUNTIME_OTEL_CONFIG),
+            Map.entry("io.quarkiverse.langfuse.deployment.config.LangfuseOtelBuildTimeConfig", OTEL_CONFIG),
+            Map.entry("io.quarkiverse.aitelemetry.langfuse.deployment.config.LangfuseOtelBuildTimeConfig", OTEL_CONFIG),
             Map.entry("com.langfuse.api.LangfuseApi", "public interface LangfuseApi {}"),
             Map.entry("com.langfuse.api.resources.prompts.types.TextPrompt", "public class TextPrompt {}"),
             Map.entry("com.langfuse.testcontainers.LangfuseContainer", "public class LangfuseContainer {}"),
@@ -37,7 +57,8 @@ final class PackageStubs {
             Map.entry("io.quarkiverse.langfuse.config.LangfuseConfig",
                     "public interface LangfuseConfig { String BASE_URL_KEY = \"quarkus.langfuse.base-url\"; }"),
             Map.entry("io.quarkiverse.langfuse.runtime.LangfuseApiCreator", "public class LangfuseApiCreator {}"),
-            Map.entry("io.quarkiverse.langfuse.runtime.otel.LangfuseSpanProcessor", "public class LangfuseSpanProcessor {}"),
+            Map.entry("io.quarkiverse.langfuse.runtime.otel.LangfuseOtelConfigBuilder",
+                    "public class LangfuseOtelConfigBuilder {}"),
             Map.entry("io.quarkiverse.langfuse.runtime.jackson.ChatMessageWithPlaceholdersMixin",
                     "public abstract class ChatMessageWithPlaceholdersMixin {}"),
             Map.entry(LEGACY_LANGCHAIN4J + ".LangfuseLangchain4jConfigBuilder", BUILDER),

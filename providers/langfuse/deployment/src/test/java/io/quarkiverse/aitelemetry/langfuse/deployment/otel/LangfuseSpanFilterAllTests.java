@@ -105,7 +105,7 @@ class LangfuseSpanFilterAllTests extends WiremockAware {
                 .toList();
         assertThat(bodies)
                 .anySatisfy(body -> assertThat(body)
-                .contains("probe-chat", "langfuse.environment", ENVIRONMENT));
+                        .contains("probe-chat", "langfuse.environment", ENVIRONMENT));
         if (expected == SpanFilterType.ALL) {
             assertThat(bodies)
                     .anyMatch(body -> body.contains(SPAN_NAME));

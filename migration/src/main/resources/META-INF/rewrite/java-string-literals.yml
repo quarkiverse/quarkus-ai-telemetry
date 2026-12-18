@@ -25,3 +25,15 @@ recipeList:
       regex: true
       caseSensitive: true
       filePattern: "**/*.java;**/*.kt"
+  - org.openrewrite.text.FindAndReplace:
+      find: '("(?:%[^."\s]+\.)?quarkus\.ai-telemetry\.langfuse\.otel\.export-target"(?:\s*,\s*|\s+to\s+)")(?i:all)(?=")'
+      replace: '$1ADDITIONAL_EXPORTER'
+      regex: true
+      caseSensitive: true
+      filePattern: "**/*.java;**/*.kt"
+  - org.openrewrite.text.FindAndReplace:
+      find: '("(?:%[^."\s]+\.)?quarkus\.ai-telemetry\.langfuse\.otel\.export-target"(?:\s*,\s*|\s+to\s+)")(?i:langfuse[-_]only)(?=")'
+      replace: '$1DEFAULT_EXPORTER'
+      regex: true
+      caseSensitive: true
+      filePattern: "**/*.java;**/*.kt"

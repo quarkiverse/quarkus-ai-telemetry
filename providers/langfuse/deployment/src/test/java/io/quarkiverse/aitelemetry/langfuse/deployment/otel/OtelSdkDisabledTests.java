@@ -2,15 +2,17 @@ package io.quarkiverse.aitelemetry.langfuse.deployment.otel;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import jakarta.inject.Inject;
+
+import org.eclipse.microprofile.config.ConfigProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.BeforeParameterizedClassInvocation;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import io.opentelemetry.sdk.trace.SpanProcessor;
-import io.opentelemetry.api.trace.Tracer;
-import jakarta.inject.Inject;
-import org.eclipse.microprofile.config.ConfigProvider;
 import com.github.tomakehurst.wiremock.client.WireMock;
+
+import io.opentelemetry.api.trace.Tracer;
+import io.opentelemetry.sdk.trace.SpanProcessor;
 import io.quarkiverse.aitelemetry.langfuse.config.LangfuseConfig;
 
 @CsvSource("unset, unset, unset")

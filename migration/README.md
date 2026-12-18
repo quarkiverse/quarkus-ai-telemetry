@@ -34,6 +34,40 @@ mvn org.openrewrite.maven:rewrite-maven-plugin:6.46.1:run \
 
 See [Migrating Langfuse Applications](https://docs.quarkiverse.io/quarkus-ai-telemetry/dev/langfuse/migrating-from-quarkus-langfuse.html) for the Gradle init script, recipe limits and manual steps.
 
+## OpenTelemetry export targets
+
+Run the entry-point recipe above for both legacy and current coordinates. The property
+`quarkus.ai-telemetry.langfuse.otel.export-target` now uses the shared `io.quarkiverse.aitelemetry.core.config.ExportTarget` type.
+An unset target inherits `quarkus.ai-telemetry.otel.export-target`, which defaults to `ADDITIONAL_EXPORTER`.
+
+| Removed value | Replacement |
+| --- | --- |
+| `ALL` or `all` | `ADDITIONAL_EXPORTER` |
+| `LANGFUSE_ONLY` or `langfuse-only` | `DEFAULT_EXPORTER` |
+
+The old values are rejected at build time. Leave `span-filter=ALL` unchanged.
+The recipe handles literal values in supported configuration files and Java/Kotlin override pairs.
+Review external variables (including `QUARKUS_AI_TELEMETRY_LANGFUSE_OTEL_EXPORT_TARGET`), expressions,
+CI settings, custom manifests and dynamically constructed values manually. Update any remaining references
+to `LangfuseOtelBuildTimeConfig.ExportTarget`, including reflection and string lookups.
+Recompile consumers of `exportTarget()` because its JVM return type changed.
+
+## Proxy options
+
+The OpenRewrite recipe moves Java and Kotlin references to `LangfuseOtelConfig.ProxyOptionsConfig` to
+`io.quarkiverse.aitelemetry.core.config.OtlpProxyOptionsConfig`. Recompile callers of `proxyOptions()` after migration.
+Keep the existing `quarkus.ai-telemetry.langfuse.otel.proxy-options.*` and `quarkus.ai-telemetry.langfuse.otel.tls-configuration-name` settings.
+Proxying remains disabled by default.
+
+## Span filters
+
+Keep existing `span-filter` keys and values. Both `AI_ONLY` and `ALL` remain valid.
+If your application already sets `quarkus.ai-telemetry.otel.span-filter=ALL`, the additional Langfuse exporter now inherits that setting.
+To continue sending only AI spans and their ancestors to Langfuse, set `quarkus.ai-telemetry.langfuse.otel.span-filter=AI_ONLY`.
+
+The recipe moves references to the nested `LangfuseOtelConfig.SpanFilterType` enum to `io.quarkiverse.aitelemetry.core.config.SpanFilterType`.
+Recompile Java and Kotlin callers of `LangfuseOtelConfig.spanFilter()` because its return type changed.
+
 ## LangChain4j configuration classes
 
 The recipe moves both types from `io.quarkiverse.langfuse.runtime.langchain4j` or `io.quarkiverse.aitelemetry.langfuse.langchain4j` to `io.quarkiverse.aitelemetry.core.langchain4j`. Apply the same changes by hand if you skip the recipe.

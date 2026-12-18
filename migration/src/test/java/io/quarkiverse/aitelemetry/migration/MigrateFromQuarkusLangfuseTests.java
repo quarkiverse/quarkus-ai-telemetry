@@ -87,6 +87,7 @@ class MigrateFromQuarkusLangfuseTests implements RewriteTest {
                                 quarkus.langfuse.base-url=http://localhost:3000
                                 %dev.quarkus.langfuse.public-key=pk
                                 quarkus.log.category."io.quarkiverse.langfuse.runtime.langchain4j".level=TRACE
+                                quarkus.log.category."io.quarkiverse.langfuse.runtime.otel.LangfuseOtelConfigSourceFactory".level=INFO
                                 %dev.quarkus.log.category."io.quarkiverse.langfuse.runtime.langchain4j.LangfuseLangchain4jConfigSourceFactory".level=DEBUG
                                 quarkus.langchain4j.tracing.include-prompt=false
                                 """,
@@ -94,6 +95,7 @@ class MigrateFromQuarkusLangfuseTests implements RewriteTest {
                                 quarkus.ai-telemetry.langfuse.base-url=http://localhost:3000
                                 %dev.quarkus.ai-telemetry.langfuse.public-key=pk
                                 quarkus.log.category."io.quarkiverse.aitelemetry.core.langchain4j".level=TRACE
+                                quarkus.log.category."io.quarkiverse.aitelemetry.core.otel.config".level=INFO
                                 %dev.quarkus.log.category."io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory".level=DEBUG
                                 quarkus.langchain4j.tracing.include-prompt=false
                                 """,

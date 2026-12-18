@@ -3,7 +3,7 @@ type: specs.openrewrite.org/v1beta/recipe
 name: io.quarkiverse.aitelemetry.migration.MigratePackages
 displayName: Migrate quarkus-langfuse Java and Kotlin packages
 description: >-
-  Moves the Langfuse LangChain4j capture classes to AI Telemetry core and migrates the remaining
+  Moves the Langfuse export target, span filter, proxy options and LangChain4j capture classes to AI Telemetry core and migrates the remaining
   io.quarkiverse.langfuse, com.langfuse.api and com.langfuse.testcontainers packages to io.quarkiverse.aitelemetry.langfuse.
   Updates imports, fully qualified names, Javadoc, quoted text and comments in Java and Kotlin sources.
   A string that holds only "io.quarkiverse.langfuse" is treated as the package, although it may have been the old groupId.
@@ -12,6 +12,25 @@ tags:
   - langfuse
   - java
 recipeList:
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.quarkiverse.langfuse.config.LangfuseOtelConfig$ProxyOptionsConfig
+      newFullyQualifiedTypeName: io.quarkiverse.aitelemetry.core.config.OtlpProxyOptionsConfig
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.quarkiverse.aitelemetry.langfuse.config.LangfuseOtelConfig$ProxyOptionsConfig
+      newFullyQualifiedTypeName: io.quarkiverse.aitelemetry.core.config.OtlpProxyOptionsConfig
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.quarkiverse.langfuse.config.LangfuseOtelConfig$SpanFilterType
+      newFullyQualifiedTypeName: io.quarkiverse.aitelemetry.core.config.SpanFilterType
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.quarkiverse.aitelemetry.langfuse.config.LangfuseOtelConfig$SpanFilterType
+      newFullyQualifiedTypeName: io.quarkiverse.aitelemetry.core.config.SpanFilterType
+  - io.quarkiverse.aitelemetry.migration.MigrateExportTargetConstants
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.quarkiverse.langfuse.deployment.config.LangfuseOtelBuildTimeConfig$ExportTarget
+      newFullyQualifiedTypeName: io.quarkiverse.aitelemetry.core.config.ExportTarget
+  - org.openrewrite.java.ChangeType:
+      oldFullyQualifiedTypeName: io.quarkiverse.aitelemetry.langfuse.deployment.config.LangfuseOtelBuildTimeConfig$ExportTarget
+      newFullyQualifiedTypeName: io.quarkiverse.aitelemetry.core.config.ExportTarget
   - io.quarkiverse.aitelemetry.migration.MigrateLangChain4jConstantImports
   # Rename the types while their original packages are still available for type attribution.
   - org.openrewrite.java.ChangeType:

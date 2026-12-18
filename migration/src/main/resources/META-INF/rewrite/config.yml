@@ -7,12 +7,14 @@ description: >-
   application*.yaml (profile files and %profile keys included) and META-INF/microprofile-config.properties, rewrites
   ${quarkus.langfuse.*} references in values, renames flat quarkus.langfuse.* keys in src/main/kubernetes manifests
   (ConfigMap data), and moves quoted quarkus.log.category keys in .properties files to the
-  renamed packages. YAML files are reformatted and comments under the moved section are lost, so review the diff.
+  renamed packages. Exact exporter categories in properties and YAML move to shared core categories
+  when unambiguous within the file and profile. YAML files are reformatted and comments under the moved section are lost, so review the diff.
 tags:
   - quarkus
   - langfuse
   - configuration
 recipeList:
+  - io.quarkiverse.aitelemetry.migration.MigrateOtlpLogCategories
   # The defaults miss profile files such as application-dev.yaml, so the patterns are spelled out
   - org.openrewrite.quarkus.ChangeQuarkusPropertyKey:
       oldPropertyKey: quarkus\.langfuse\.(.*)
@@ -23,6 +25,35 @@ recipeList:
         - "**/application*.yml"
         - "**/application*.yaml"
         - "**/META-INF/microprofile-config.properties"
+  # Keep YAML structured and match only the Langfuse export target, including profile blocks.
+  - org.openrewrite.yaml.ChangePropertyValue:
+      propertyKey: 'quarkus.ai-telemetry.langfuse.otel.export-target'
+      oldValue: '(?i)^all$'
+      newValue: ADDITIONAL_EXPORTER
+      regex: true
+      relaxedBinding: false
+      filePattern: "**/application*.yml;**/application*.yaml"
+  - org.openrewrite.yaml.ChangePropertyValue:
+      propertyKey: '%*.quarkus.ai-telemetry.langfuse.otel.export-target'
+      oldValue: '(?i)^all$'
+      newValue: ADDITIONAL_EXPORTER
+      regex: true
+      relaxedBinding: false
+      filePattern: "**/application*.yml;**/application*.yaml"
+  - org.openrewrite.yaml.ChangePropertyValue:
+      propertyKey: 'quarkus.ai-telemetry.langfuse.otel.export-target'
+      oldValue: '(?i)^langfuse[-_]only$'
+      newValue: DEFAULT_EXPORTER
+      regex: true
+      relaxedBinding: false
+      filePattern: "**/application*.yml;**/application*.yaml"
+  - org.openrewrite.yaml.ChangePropertyValue:
+      propertyKey: '%*.quarkus.ai-telemetry.langfuse.otel.export-target'
+      oldValue: '(?i)^langfuse[-_]only$'
+      newValue: DEFAULT_EXPORTER
+      regex: true
+      relaxedBinding: false
+      filePattern: "**/application*.yml;**/application*.yaml"
   # Keep YAML structured so ChangeType and ChangePackage can still migrate nested logging categories.
   - org.openrewrite.yaml.ChangePropertyValue:
       propertyKey: '*'
@@ -49,6 +80,19 @@ recipeList:
       regex: true
       caseSensitive: true
       filePattern: "**/src/main/kubernetes/*.yml;**/src/main/kubernetes/*.yaml"
+  # Limit value changes to complete settings. span-filter=ALL remains valid.
+  - org.openrewrite.text.FindAndReplace:
+      find: '(?m)^([ \t]*["'']?(?:%[^.\s]+\.)?quarkus\.ai-telemetry\.langfuse\.otel\.export-target["'']?[ \t]*[=:][ \t]*["'']?)(?i:all)(?=["'']?[ \t]*(?:#.*)?$)'
+      replace: '$1ADDITIONAL_EXPORTER'
+      regex: true
+      caseSensitive: true
+      filePattern: "**/application*.properties;**/META-INF/microprofile-config.properties;**/src/main/kubernetes/*.yml;**/src/main/kubernetes/*.yaml"
+  - org.openrewrite.text.FindAndReplace:
+      find: '(?m)^([ \t]*["'']?(?:%[^.\s]+\.)?quarkus\.ai-telemetry\.langfuse\.otel\.export-target["'']?[ \t]*[=:][ \t]*["'']?)(?i:langfuse[-_]only)(?=["'']?[ \t]*(?:#.*)?$)'
+      replace: '$1DEFAULT_EXPORTER'
+      regex: true
+      caseSensitive: true
+      filePattern: "**/application*.properties;**/META-INF/microprofile-config.properties;**/src/main/kubernetes/*.yml;**/src/main/kubernetes/*.yaml"
   # Properties need explicit logging category rules. Rename classes before their packages.
   - org.openrewrite.text.FindAndReplace:
       find: '(?m)^([ \t]*(?:%[^.\s]+\.)?quarkus\.log\.category\.")io\.quarkiverse\.(?:langfuse\.runtime|aitelemetry\.langfuse)\.langchain4j\.LangfuseLangchain4jConfig(Builder|SourceFactory)(?=")'
@@ -105,3 +149,27 @@ recipeList:
       replace: QUARKUS_AI_TELEMETRY_LANGFUSE_
       caseSensitive: true
       filePattern: "**/.env;**/*.env;**/docker-compose*.yml;**/docker-compose*.yaml;**/compose*.yml;**/compose*.yaml;**/src/main/kubernetes/*.yml;**/src/main/kubernetes/*.yaml;**/src/main/docker/*"
+  - org.openrewrite.text.FindAndReplace:
+      find: '(?m)^([ \t]*(?:-[ \t]*|export[ \t]+|ENV[ \t]+)?["'']?(?:_[A-Z0-9_]+_)?QUARKUS_AI_TELEMETRY_LANGFUSE_OTEL_EXPORT_TARGET["'']?[ \t]*(?:[=:][ \t]*|[ \t]+)["'']?)(?i:all)(?=["'']?[ \t]*(?:#.*)?$)'
+      replace: '$1ADDITIONAL_EXPORTER'
+      regex: true
+      caseSensitive: true
+      filePattern: "**/.env;**/*.env;**/docker-compose*.yml;**/docker-compose*.yaml;**/compose*.yml;**/compose*.yaml;**/src/main/kubernetes/*.yml;**/src/main/kubernetes/*.yaml;**/src/main/docker/*"
+  - org.openrewrite.text.FindAndReplace:
+      find: '(?m)^([ \t]*-?[ \t]*name:[ \t]*["'']?QUARKUS_AI_TELEMETRY_LANGFUSE_OTEL_EXPORT_TARGET["'']?[ \t]*\R[ \t]+value:[ \t]*["'']?)(?i:all)(?=["'']?[ \t]*(?:#.*)?$)'
+      replace: '$1ADDITIONAL_EXPORTER'
+      regex: true
+      caseSensitive: true
+      filePattern: "**/src/main/kubernetes/*.yml;**/src/main/kubernetes/*.yaml"
+  - org.openrewrite.text.FindAndReplace:
+      find: '(?m)^([ \t]*(?:-[ \t]*|export[ \t]+|ENV[ \t]+)?["'']?(?:_[A-Z0-9_]+_)?QUARKUS_AI_TELEMETRY_LANGFUSE_OTEL_EXPORT_TARGET["'']?[ \t]*(?:[=:][ \t]*|[ \t]+)["'']?)(?i:langfuse[-_]only)(?=["'']?[ \t]*(?:#.*)?$)'
+      replace: '$1DEFAULT_EXPORTER'
+      regex: true
+      caseSensitive: true
+      filePattern: "**/.env;**/*.env;**/docker-compose*.yml;**/docker-compose*.yaml;**/compose*.yml;**/compose*.yaml;**/src/main/kubernetes/*.yml;**/src/main/kubernetes/*.yaml;**/src/main/docker/*"
+  - org.openrewrite.text.FindAndReplace:
+      find: '(?m)^([ \t]*-?[ \t]*name:[ \t]*["'']?QUARKUS_AI_TELEMETRY_LANGFUSE_OTEL_EXPORT_TARGET["'']?[ \t]*\R[ \t]+value:[ \t]*["'']?)(?i:langfuse[-_]only)(?=["'']?[ \t]*(?:#.*)?$)'
+      replace: '$1DEFAULT_EXPORTER'
+      regex: true
+      caseSensitive: true
+      filePattern: "**/src/main/kubernetes/*.yml;**/src/main/kubernetes/*.yaml"

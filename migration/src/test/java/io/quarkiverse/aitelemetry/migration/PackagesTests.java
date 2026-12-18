@@ -89,10 +89,10 @@ class PackagesTests implements RewriteTest {
 
                         import io.quarkiverse.langfuse.runtime.jackson.ChatMessageWithPlaceholdersMixin;
                         import io.quarkiverse.langfuse.runtime.langchain4j.*;
-                        import io.quarkiverse.langfuse.runtime.otel.LangfuseSpanProcessor;
+                        import io.quarkiverse.langfuse.runtime.otel.LangfuseOtelConfigBuilder;
 
                         class Runtime {
-                            LangfuseSpanProcessor processor;
+                            LangfuseOtelConfigBuilder builder;
                             Class<?> mixin = ChatMessageWithPlaceholdersMixin.class;
                             LangfuseLangchain4jConfigBuilder builder;
                         }
@@ -102,10 +102,10 @@ class PackagesTests implements RewriteTest {
 
                         import io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigBuilder;
                         import io.quarkiverse.aitelemetry.langfuse.jackson.ChatMessageWithPlaceholdersMixin;
-                        import io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessor;
+                        import io.quarkiverse.aitelemetry.langfuse.otel.LangfuseOtelConfigBuilder;
 
                         class Runtime {
-                            LangfuseSpanProcessor processor;
+                            LangfuseOtelConfigBuilder builder;
                             Class<?> mixin = ChatMessageWithPlaceholdersMixin.class;
                             LangChain4jTracingConfigBuilder builder;
                         }
@@ -273,11 +273,11 @@ class PackagesTests implements RewriteTest {
                         import static io.quarkiverse.langfuse.util.ValidationUtils.*;
 
                         /**
-                         * Uses {@link io.quarkiverse.langfuse.runtime.otel.LangfuseSpanProcessor} and
+                         * Uses {@link io.quarkiverse.langfuse.runtime.otel.LangfuseOtelConfigBuilder} and
                          * {@link com.langfuse.api.LangfuseApi}.
                          */
                         class Names {
-                            io.quarkiverse.langfuse.runtime.otel.LangfuseSpanProcessor processor;
+                            io.quarkiverse.langfuse.runtime.otel.LangfuseOtelConfigBuilder builder;
                             com.langfuse.api.LangfuseApi api;
                             String key = BASE_URL_KEY;
 
@@ -293,11 +293,11 @@ class PackagesTests implements RewriteTest {
                         import static io.quarkiverse.aitelemetry.langfuse.util.ValidationUtils.*;
 
                         /**
-                         * Uses {@link io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessor} and
+                         * Uses {@link io.quarkiverse.aitelemetry.langfuse.otel.LangfuseOtelConfigBuilder} and
                          * {@link io.quarkiverse.aitelemetry.langfuse.api.LangfuseApi}.
                          */
                         class Names {
-                            io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessor processor;
+                            io.quarkiverse.aitelemetry.langfuse.otel.LangfuseOtelConfigBuilder builder;
                             io.quarkiverse.aitelemetry.langfuse.api.LangfuseApi api;
                             String key = BASE_URL_KEY;
 
@@ -340,10 +340,10 @@ class PackagesTests implements RewriteTest {
 
                         import com.langfuse.api.LangfuseApi
                         import io.quarkiverse.langfuse.config.LangfuseConfig.BASE_URL_KEY
-                        import io.quarkiverse.langfuse.runtime.otel.LangfuseSpanProcessor
+                        import io.quarkiverse.langfuse.runtime.otel.LangfuseOtelConfigBuilder
                         import io.quarkiverse.langfuse.util.ValidationUtils
 
-                        class KApp(val api: LangfuseApi, val processor: LangfuseSpanProcessor) {
+                        class KApp(val api: LangfuseApi, val builder: LangfuseOtelConfigBuilder) {
                             val key = BASE_URL_KEY
                             val mixin: io.quarkiverse.langfuse.runtime.jackson.ChatMessageWithPlaceholdersMixin? = null
 
@@ -355,10 +355,10 @@ class PackagesTests implements RewriteTest {
 
                         import io.quarkiverse.aitelemetry.langfuse.api.LangfuseApi
                         import io.quarkiverse.aitelemetry.langfuse.config.LangfuseConfig.BASE_URL_KEY
-                        import io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessor
+                        import io.quarkiverse.aitelemetry.langfuse.otel.LangfuseOtelConfigBuilder
                         import io.quarkiverse.aitelemetry.langfuse.util.ValidationUtils
 
-                        class KApp(val api: LangfuseApi, val processor: LangfuseSpanProcessor) {
+                        class KApp(val api: LangfuseApi, val builder: LangfuseOtelConfigBuilder) {
                             val key = BASE_URL_KEY
                             val mixin: io.quarkiverse.aitelemetry.langfuse.jackson.ChatMessageWithPlaceholdersMixin? = null
 
@@ -372,13 +372,14 @@ class PackagesTests implements RewriteTest {
     void fullyQualifiedNamesInPropertiesValuesAndServiceFiles() {
         rewriteRun(
                 properties(
-                        "quarkus.arc.exclude-types=io.quarkiverse.langfuse.runtime.otel.LangfuseSpanProcessor\n",
-                        "quarkus.arc.exclude-types=io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessor\n",
+                        "quarkus.arc.exclude-types=io.quarkiverse.langfuse.runtime.otel.LangfuseOtelConfigBuilder\n",
+                        "quarkus.arc.exclude-types=io.quarkiverse.aitelemetry.langfuse.otel.LangfuseOtelConfigBuilder\n",
                         spec -> spec.path("src/main/resources/application.properties")),
                 text(
-                        "io.quarkiverse.langfuse.runtime.otel.LangfuseSpanProcessor\n",
-                        "io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessor\n",
-                        spec -> spec.path("src/main/resources/META-INF/services/io.opentelemetry.sdk.trace.SpanProcessor")));
+                        "io.quarkiverse.langfuse.runtime.otel.LangfuseOtelConfigBuilder\n",
+                        "io.quarkiverse.aitelemetry.langfuse.otel.LangfuseOtelConfigBuilder\n",
+                        spec -> spec
+                                .path("src/main/resources/META-INF/services/io.quarkus.runtime.configuration.ConfigBuilder")));
     }
 
     @Test
@@ -392,7 +393,7 @@ class PackagesTests implements RewriteTest {
                             // See io.quarkiverse.aitelemetry.langfuse.langchain4j.LangfuseLangchain4jConfigBuilder.
                             String factory = "io.quarkiverse.langfuse.runtime.langchain4j.LangfuseLangchain4jConfigSourceFactory";
                             Object a() throws Exception {
-                                return Class.forName("io.quarkiverse.langfuse.runtime.otel.LangfuseSpanProcessor");
+                                return Class.forName("io.quarkiverse.langfuse.runtime.otel.LangfuseOtelConfigBuilder");
                             }
                             String b() { return "com.langfuse.api.LangfuseApi"; }
                             String c() { return "com.langfuse.testcontainers.LangfuseContainer"; }
@@ -410,7 +411,7 @@ class PackagesTests implements RewriteTest {
                             // See io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigBuilder.
                             String factory = "io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory";
                             Object a() throws Exception {
-                                return Class.forName("io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessor");
+                                return Class.forName("io.quarkiverse.aitelemetry.langfuse.otel.LangfuseOtelConfigBuilder");
                             }
                             String b() { return "io.quarkiverse.aitelemetry.langfuse.api.LangfuseApi"; }
                             String c() { return "io.quarkiverse.aitelemetry.langfuse.testcontainers.LangfuseContainer"; }
@@ -447,7 +448,7 @@ class PackagesTests implements RewriteTest {
                 """
                         package org.acme
 
-                        val a = Class.forName("io.quarkiverse.langfuse.runtime.otel.LangfuseSpanProcessor")
+                        val a = Class.forName("io.quarkiverse.langfuse.runtime.otel.LangfuseOtelConfigBuilder")
                         val builder = "io.quarkiverse.langfuse.runtime.langchain4j.LangfuseLangchain4jConfigBuilder"
                         // io.quarkiverse.aitelemetry.langfuse.langchain4j.LangfuseLangchain4jConfigSourceFactory.ORDINAL
                         val b = "${'$'}{1} com.langfuse.api.LangfuseApi"
@@ -459,7 +460,7 @@ class PackagesTests implements RewriteTest {
                 """
                         package org.acme
 
-                        val a = Class.forName("io.quarkiverse.aitelemetry.langfuse.otel.LangfuseSpanProcessor")
+                        val a = Class.forName("io.quarkiverse.aitelemetry.langfuse.otel.LangfuseOtelConfigBuilder")
                         val builder = "io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigBuilder"
                         // io.quarkiverse.aitelemetry.core.langchain4j.LangChain4jTracingConfigSourceFactory.ORDINAL
                         val b = "${'$'}{1} io.quarkiverse.aitelemetry.langfuse.api.LangfuseApi"
@@ -496,19 +497,19 @@ class PackagesTests implements RewriteTest {
                         """
                                 package org.acme;
 
-                                import io.quarkiverse.langfuse.runtime.otel.LangfuseSpanProcessor;
+                                import io.quarkiverse.langfuse.runtime.otel.LangfuseOtelConfigBuilder;
 
                                 class Wrong {
-                                    LangfuseSpanProcessor processor;
+                                    LangfuseOtelConfigBuilder builder;
                                 }
                                 """,
                         """
                                 package org.acme;
 
-                                import io.quarkiverse.aitelemetry.langfuse.runtime.otel.LangfuseSpanProcessor;
+                                import io.quarkiverse.aitelemetry.langfuse.runtime.otel.LangfuseOtelConfigBuilder;
 
                                 class Wrong {
-                                    LangfuseSpanProcessor processor;
+                                    LangfuseOtelConfigBuilder builder;
                                 }
                                 """,
                         spec -> spec.path("src/main/java/org/acme/Wrong.java")));
