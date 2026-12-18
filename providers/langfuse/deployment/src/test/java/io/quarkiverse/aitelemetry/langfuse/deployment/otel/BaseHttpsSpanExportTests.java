@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
@@ -73,10 +74,14 @@ abstract class BaseHttpsSpanExportTests {
                         .isEmpty());
     }
 
+    Optional<String> expectedTlsName() {
+        return Optional.of(TLS_CONFIGURATION_NAME);
+    }
+
     @Test
     void genAiSpanExportedToLangfuseOverHttps() {
         assertThat(this.langfuseConfig.otel().tlsConfigurationName())
-                .hasValue(TLS_CONFIGURATION_NAME);
+                .isEqualTo(expectedTlsName());
 
         this.tracer.spanBuilder(SPAN_NAME)
                 .setAttribute(GenAiIncubatingAttributes.GEN_AI_OPERATION_NAME, "chat")

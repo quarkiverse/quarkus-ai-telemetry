@@ -10,7 +10,7 @@ import java.util.logging.Level;
 
 import jakarta.inject.Inject;
 
-import org.jboss.logmanager.ExtLogRecord;
+import org.jboss.logmanager.formatters.PatternFormatter;
 import org.jboss.shrinkwrap.api.ShrinkWrap;
 import org.jboss.shrinkwrap.api.spec.JavaArchive;
 import org.junit.jupiter.api.Test;
@@ -53,8 +53,10 @@ class LangfuseSpanExportRejectedTests {
             .assertLogRecords(logRecords -> assertThat(logRecords)
                     .singleElement()
                     .satisfies(logRecord -> assertThat(logRecord.getLevel()).isEqualTo(Level.WARNING))
-                    .extracting(logRecord -> ((ExtLogRecord) logRecord).getFormattedMessage())
+                    .satisfies(record -> assertThat(record.getThrown()).isNull())
+                    .extracting(new PatternFormatter("%s")::format)
                     .asString()
+                    .doesNotContain("pk-lf-test", "sk-lf-test", "Authorization", "cGstbGYtdGVzdDpzay1sZi10ZXN0")
                     .startsWith("Failed to export 1 span(s) to langfuse at https://localhost:")
                     .contains("%s: server responded with HTTP 400".formatted(HttpsLangfuseServer.TRACES_PATH)));
 

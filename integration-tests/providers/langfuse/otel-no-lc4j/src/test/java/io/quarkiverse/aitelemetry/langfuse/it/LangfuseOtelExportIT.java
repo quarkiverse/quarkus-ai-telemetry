@@ -5,7 +5,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.is;
 
 import java.nio.charset.StandardCharsets;
 
@@ -32,13 +31,15 @@ class LangfuseOtelExportIT {
 
     @Test
     void spanIsExportedToLangfuse() {
-        given()
+        var response = given()
                 .queryParam("name", SPAN_NAME)
                 .when()
-                .get("/otel-export")
-                .then()
-                .statusCode(200)
-                .body(is("true"));
+                .get("/otel-export");
+
+        assertThat(response.statusCode())
+                .isEqualTo(200);
+        assertThat(response.asString())
+                .isEqualTo("true");
 
         assertThat(this.langfuseStub.findAll(
                 postRequestedFor(urlPathEqualTo(LangfuseStubResource.TRACES_PATH))
@@ -47,6 +48,6 @@ class LangfuseOtelExportIT {
                 .singleElement()
                 .extracting(request -> new String(request.getBody(), StandardCharsets.ISO_8859_1))
                 .asString()
-                .contains(SPAN_NAME);
+                .contains(SPAN_NAME, "langfuse.environment");
     }
 }
