@@ -12,6 +12,7 @@ class OpenTelemetryTracingDisabledTests extends BaseAiTelemetryTests {
     @RegisterExtension
     static final QuarkusExtensionTest extensionTest = withOpenTelemetry(state -> assertThat(state)
             .contains(false))
+            .addBuildChainCustomizer(chain -> ExampleExporters.registerIneligibleExporters(chain))
             .addBuildChainCustomizer(BaseAiTelemetryTests::registerCaptureRequest)
             .addBuildChainCustomizer(chain -> registerCaptureConsumer(chain, 1, 0))
             .addBuildChainCustomizer(chain -> registerLangChain4jConsumer(chain, marker -> assertThat(marker)

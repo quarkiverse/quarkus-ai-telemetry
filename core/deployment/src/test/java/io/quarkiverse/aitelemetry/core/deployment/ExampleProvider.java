@@ -45,7 +45,7 @@ final class ExampleProvider {
 
     @ConfigRoot(phase = ConfigPhase.RUN_TIME)
     @ConfigMapping(prefix = "quarkus.ai-telemetry.example")
-    interface RuntimeConfig {
+    public interface RuntimeConfig {
         OpenTelemetry otel();
 
         interface OpenTelemetry extends ProviderOtelConfig {
