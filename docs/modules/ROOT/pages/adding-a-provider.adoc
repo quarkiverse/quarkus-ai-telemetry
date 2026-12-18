@@ -344,8 +344,9 @@ public Set<AttributeKey<?>> declaredAttributeKeys() {
 }
 ----
 
-Optionally return a `Set<AttributeKey<?>>` from `declaredAttributeKeys()` to catch conflicting declarations at startup.
+To catch accidental overwrites before export, use `declaredAttributeKeys()` to declare every key you know in advance.
 If two contributors on the same destination declare the same key name, `build()` fails even when their value types differ.
+Separate destinations can declare the same keys. Declarations are optional. Contributors can still write dynamically generated keys.
 Declarations give no priority to a writer. The last write in registration order wins on the destination's copy,
 including for undeclared keys and attributes already present on the span.
 

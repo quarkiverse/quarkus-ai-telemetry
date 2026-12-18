@@ -9,8 +9,7 @@ import io.opentelemetry.sdk.trace.data.SpanData;
 /**
  * Enriches completed spans or selects additional spans for one {@link OtlpDestination}, or both.
  * Contributors run in registration order. The last write to a key wins on this destination's copy.
- * At build time, core rejects duplicate attribute names declared by different contributors on the
- * same destination, even if the value types differ.
+ * See {@link #declaredAttributeKeys()} for how to detect conflicting writes before export.
  * <p>
  * Core reports runtime exceptions from individual callbacks, retains partial writes and treats
  * failed matches as false. This recovery does not apply to declarations during construction.
@@ -24,8 +23,16 @@ import io.opentelemetry.sdk.trace.data.SpanData;
  */
 public interface OtlpSpanContributor {
     /**
-     * Optionally declares keys for destination validation. Core compares {@link AttributeKey#getKey()}
-     * across contributors. Declarations neither restrict writes nor grant priority during export.
+     * Declares the attributes this contributor intends to write.
+     * <p>
+     * We strongly recommend declaring every key known in advance so you can catch accidental
+     * overwrites before exporting spans. If two contributors on the same destination declare
+     * the same {@linkplain AttributeKey#getKey() attribute name}, {@link OtlpDestination.Builder#build()}
+     * fails even when the value types differ. Separate destinations can declare the same keys.
+     * <p>
+     * Declarations are optional. Contributors can still write undeclared keys, including ones
+     * generated dynamically. Declarations give no writer priority. If multiple contributors
+     * write the same key, the last write in registration order wins.
      *
      * @return the keys to check for conflicts, empty by default
      */
@@ -35,8 +42,8 @@ public interface OtlpSpanContributor {
 
     /**
      * Adds attributes before matching. Contributors share one builder initialized from the original
-     * attributes. Although duplicate declarations fail at build time, actual writes follow registration
-     * order and the last write wins, including for undeclared or existing keys.
+     * attributes. The last write in registration order wins, including for undeclared keys and
+     * keys already present on the span.
      * <p>
      * A runtime exception ends this call. Core keeps changes already made and continues with the next
      * contributor. Remove sensitive data before writing it. A later callback might fail before removing it.
