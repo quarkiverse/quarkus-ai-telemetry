@@ -12,7 +12,7 @@ For additional exporters, providers extend `OtlpDestinationProvider` to describe
 Core batches completed spans, enriches each destination's copy and applies its span filter.
 
 - [Runtime](runtime/README.md) supplies extension metadata, the span filter default, provider OTLP settings and configuration builders for the built-in OTLP exporter and LangChain4j capture. Providers can describe additional OTLP destinations and register span contributors for each one. Core supplies the Vert.x HTTP transport and reports failed batches per destination. It also resolves GenAI messages and selects AI spans with their ancestors.
-- [Deployment](deployment/README.md) supplies build-time defaults including the export target, coordinates Dev Services for registered providers and exposes build items for optional integrations.
+- [Deployment](deployment/README.md) supplies build-time defaults including the export target, registers the chosen export routes and shared conversation ID propagation, coordinates Dev Services and exposes build items for optional integrations.
 
 The [BOM](../bom/README.md) manages both JARs.
 

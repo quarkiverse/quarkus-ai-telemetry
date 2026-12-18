@@ -12,7 +12,7 @@ It is not a Quarkus extension, and it is not part of the BOM.
 
 ## Status
 
-In progress. The entry-point recipe `MigrateFromQuarkusLangfuse` runs the following steps in order.
+The entry-point recipe `MigrateFromQuarkusLangfuse` runs the following steps in order.
 
 1. `MigrateMavenDependencies` updates Maven coordinates and imports the BOM.
 2. `MigrateGradleDependencies` updates Gradle coordinates, the platform BOM and version catalogs.
@@ -22,7 +22,7 @@ In progress. The entry-point recipe `MigrateFromQuarkusLangfuse` runs the follow
 
 ## Usage
 
-For projects that import a Quarkus platform BOM and use `io.quarkiverse.langfuse:quarkus-langfuse` 0.10.0 or earlier, `quarkus update` runs the legacy migration automatically. Check whether its bundled recipe includes the LangChain4j moves below.
+For projects that import a Quarkus platform BOM and use `io.quarkiverse.langfuse:quarkus-langfuse` 0.10.0 or earlier, `quarkus update` runs the legacy migration automatically. Check whether its bundled recipe includes the exporter and LangChain4j changes below. See [#256](https://github.com/quarkiverse/quarkus-ai-telemetry/issues/256) for automatic upgrade coverage.
 
 If you already use `io.quarkiverse.aitelemetry:quarkus-ai-telemetry-langfuse`, the legacy upgrade does not run. To migrate the classes and logging categories, run the recipe directly with the target AI Telemetry version containing these moves. Keep your current dependency coordinates. Direct execution also works for the bridge extension, projects without a platform BOM and older bundled recipes.
 
@@ -81,7 +81,7 @@ Direct consumers must update imports (including static imports) and fully qualif
 The recipe updates package and class logging categories, including `quarkus.log.category."io.quarkiverse.aitelemetry.core.langchain4j".level` as the new package key.
 Keep explicit `quarkus.langchain4j.*` settings. Manually update diagnostic checks for the source name from `LangfuseLangchain4jConfigSource` to `LangChain4jTracingConfigSource`.
 
-## Exporter logging changes planned for [#251](https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251)
+## Exporter logging changes
 
 `MigrateConfigKeys` includes `MigrateOtlpLogCategories` for application properties, application YAML and
 `META-INF/microprofile-config.properties`. It moves exact class logger keys from both Langfuse packages
@@ -89,12 +89,13 @@ to [shared core categories](../docs/modules/ROOT/pages/langfuse/migrating-from-q
 Review package-level settings, overlapping categories and configuration spread across files manually.
 Logging configuration migration is independent of the removal of the Java types.
 
-## Manual exporter API changes planned for [#251](https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251)
+## Manual exporter API changes
 
 The package rename alone cannot migrate uses of `LangfuseSpanProcessor`, `LangfuseSpanProcessorCreator`,
 `LangfuseOtelConfigSourceFactory` or the factory's seven public constants. These removals have no dedicated
 OpenRewrite recipes or compatibility wrappers. Check direct references and static imports under both
-package prefixes, update them manually and recompile. The diagnostic source name remains
+package prefixes, update them manually and recompile. Deployment code must also remove uses of
+the Langfuse `DotNames` constants for the span processors, OpenTelemetry runtime configuration, TLS and Vert.x. The diagnostic source name remains
 `LangfuseOtelConfigSource`. See the [manual migration guidance](../docs/modules/ROOT/pages/langfuse/migrating-from-quarkus-langfuse.adoc#_direct_references_to_langfuse_exporter_classes).
 
 ## Versioning

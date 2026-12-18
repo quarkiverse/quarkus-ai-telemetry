@@ -91,6 +91,27 @@ endif::add-copy-button-to-env-var[]
 a|`default-exporter`, `additional-exporter`
 |`+++additional-exporter+++`
 
+a|icon:lock[title=Fixed at build time] [[quarkus-ai-telemetry-core_quarkus-ai-telemetry-otel-propagate-conversation-id]] [.property-path]##link:#quarkus-ai-telemetry-core_quarkus-ai-telemetry-otel-propagate-conversation-id[`+++quarkus.ai-telemetry.otel.propagate-conversation-id+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.ai-telemetry.otel.propagate-conversation-id+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Copy `gen_ai.conversation.id` from parent baggage when a span starts without an explicit ID. Applies to both export targets when any provider exports traces. All exporters can see the copied ID.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AI_TELEMETRY_OTEL_PROPAGATE_CONVERSATION_ID+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AI_TELEMETRY_OTEL_PROPAGATE_CONVERSATION_ID+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++true+++`
+
 a|icon:lock[title=Fixed at build time] [[quarkus-ai-telemetry-core_quarkus-ai-telemetry-langchain4j-tracing-defaults-enabled]] [.property-path]##link:#quarkus-ai-telemetry-core_quarkus-ai-telemetry-langchain4j-tracing-defaults-enabled[`+++quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled+++`]##
 ifdef::add-copy-button-to-config-props[]
 config_property_copy_button:+++quarkus.ai-telemetry.langchain4j.tracing.defaults-enabled+++[]

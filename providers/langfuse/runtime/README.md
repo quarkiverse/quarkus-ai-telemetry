@@ -23,7 +23,7 @@ The compiled classes of the [client](../client/README.md) module are unpacked in
 Published to Maven Central and managed by the [BOM](../../../bom/README.md). The deployment module depends on it.
 
 This module brings in [core runtime](../../../core/runtime/README.md) transitively for applications. OpenTelemetry and Quarkus LangChain4j remain optional.
-Core supplies the [LangChain4j capture defaults](../../../docs/modules/ROOT/pages/langfuse/opentelemetry.adoc) requested by Langfuse. The OTLP configuration for `DEFAULT_EXPORTER` stays in this module.
+Core supplies the [LangChain4j capture defaults](../../../docs/modules/ROOT/pages/langfuse/opentelemetry.adoc) requested by Langfuse. `LangfuseOtelConfigBuilder` derives the built-in exporter defaults. `LangfuseOtlpDestinationProvider` supplies the additional destination and `LangfuseSpanContributor` handles enrichment and matching.
 
 ## Span export
 

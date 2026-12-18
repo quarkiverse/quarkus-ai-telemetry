@@ -7,6 +7,43 @@ Releases up to 0.10.0 were published as `io.quarkiverse.langfuse:quarkus-langfus
 If you already use `quarkus-ai-telemetry-langfuse`, keep your dependency coordinates.
 If you reference the <<langchain4j-types,LangChain4j configuration classes>> or their logging categories, <<_running_the_openrewrite_recipe_directly_fallback,run the recipe directly>> or migrate them by hand.
 
+== OpenTelemetry export targets
+
+If you explicitly set `quarkus.ai-telemetry.langfuse.otel.export-target`, <<_running_the_openrewrite_recipe_directly_fallback,run the OpenRewrite recipe>> or update the value before building.
+This is a breaking change. The old values fail at build time.
+
+[cols="1,1",options="header"]
+|===
+|Previous export target |New export target
+|`LANGFUSE_ONLY` or `langfuse-only` |`DEFAULT_EXPORTER`
+|`ALL` or `all` |`ADDITIONAL_EXPORTER`
+|===
+
+Leave `span-filter=ALL` unchanged.
+If you omit the property, Langfuse inherits `quarkus.ai-telemetry.otel.export-target`, which defaults to `ADDITIONAL_EXPORTER`.
+
+The recipe also updates Java and Kotlin references to the former `LangfuseOtelBuildTimeConfig.ExportTarget` enum.
+Use `io.quarkiverse.aitelemetry.core.config.ExportTarget` and recompile callers of `exportTarget()`.
+Check values supplied by external environment variables, deployment systems, CI, expressions and reflection manually.
+For projects already using AI Telemetry coordinates, run the recipe directly with a version containing the exporter changes.
+See https://github.com/quarkiverse/quarkus-ai-telemetry/issues/256[#256] for the status of automatic upgrades.
+
+== Proxy options
+
+The OpenRewrite recipe moves Java and Kotlin references to `LangfuseOtelConfig.ProxyOptionsConfig` to
+`io.quarkiverse.aitelemetry.core.config.OtlpProxyOptionsConfig`. Recompile callers of `proxyOptions()` after migration.
+Keep the existing `quarkus.ai-telemetry.langfuse.otel.proxy-options.*` and `quarkus.ai-telemetry.langfuse.otel.tls-configuration-name` settings.
+Proxying remains disabled by default.
+
+== Span filters
+
+Keep existing `span-filter` keys and values. Both `AI_ONLY` and `ALL` remain valid.
+If your application already sets `quarkus.ai-telemetry.otel.span-filter=ALL`, the additional Langfuse exporter now inherits that setting.
+To continue sending only AI spans and their ancestors to Langfuse, set `quarkus.ai-telemetry.langfuse.otel.span-filter=AI_ONLY`.
+
+The recipe moves references to the nested `LangfuseOtelConfig.SpanFilterType` enum to `io.quarkiverse.aitelemetry.core.config.SpanFilterType`.
+Recompile Java and Kotlin callers of `LangfuseOtelConfig.spanFilter()` because its return type changed.
+
 [#langchain4j-types]
 == LangChain4j Configuration Classes
 
@@ -36,8 +73,6 @@ Keep your existing log level. If you check configuration diagnostics by name, ch
 [[exporter-logging]]
 == Exporter Logging Categories
 
-NOTE: These logging changes and OpenRewrite rules are planned for https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251[#251].
-
 The recipe moves logging settings for these exact classes under either `io.quarkiverse.langfuse.runtime.otel` or `io.quarkiverse.aitelemetry.langfuse.otel`.
 The xref:langfuse/development.adoc#otlp-log-categories[new categories] apply to all participating providers.
 
@@ -60,14 +95,15 @@ Review overlaps across files and external configuration separately.
 
 == Direct References to Langfuse Exporter Classes
 
-NOTE: These changes are planned for https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251[#251].
-
 If you configure tracing through application properties and never reference the exporter classes directly, you can skip this section.
 Check both the legacy `io.quarkiverse.langfuse.runtime.otel` package and the current `io.quarkiverse.aitelemetry.langfuse.otel` package.
 The general package migration can rename an import even when the referenced class has been removed.
 
-* Remove direct construction or injection of `LangfuseSpanProcessor` and references to `LangfuseSpanProcessorCreator`.
+* Remove direct construction or injection of `LangfuseSpanProcessor`, including calls to its `(LangfuseConfig, Vertx, TlsConfigurationRegistry)` constructor, `noop()` and `isNoop()`.
+  Remove references to `LangfuseSpanProcessorCreator`. Langfuse now supplies `LangfuseOtlpDestinationProvider` to core.
   The extension registers the processor automatically. There is no replacement injection API.
+* In extension deployment code, remove references to `DotNames.LANGFUSE_SPAN_PROCESSOR`, `SPAN_PROCESSOR`, `OTEL_RUNTIME_CONFIG`, `TLS_CONFIGURATION_REGISTRY` and `VERTX` from the Langfuse deployment package.
+  Core supplies these registrations. Use xref:adding-a-provider.adoc#_register_an_otlp_exporter[the exporter build item] for your own provider.
 * Remove direct uses of `LangfuseOtelConfigSourceFactory`. The extension still registers `LangfuseOtelConfigBuilder` for the default exporter.
   Core creates the configuration source internally. Its diagnostic name remains `LangfuseOtelConfigSource`.
 * Remove static imports and qualified references to the factory constants.
@@ -89,9 +125,7 @@ An older Java binary may still run with inlined constant values, while a binary 
 
 == Conversation ID Precedence
 
-NOTE: This change is planned for https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251[#251].
-
-The Langfuse processor currently overwrites `gen_ai.conversation.id` at span start when the parent baggage contains an ID.
+The previous Langfuse processor overwrote `gen_ai.conversation.id` at span start when the parent baggage contains an ID.
 With xref:index.adoc#conversation-id-propagation[shared propagation], an ID set on the span before it starts takes precedence.
 For example, if parent baggage contains `conversation-A` and the span builder sets `conversation-B`, the span keeps `conversation-B`.
 To inherit the parent ID, omit the attribute from the span builder.
@@ -144,13 +178,13 @@ Releases of `io.quarkiverse.langfuse:quarkus-langfuse` from 0.11.1 onward are pu
 
 Use the OpenRewrite build plugin directly in the following cases.
 
-* The project already uses `io.quarkiverse.aitelemetry:quarkus-ai-telemetry-langfuse` and references the former LangChain4j classes or logging categories. The legacy `quarkus update` migration does not run for these coordinates.
+* The project already uses `io.quarkiverse.aitelemetry:quarkus-ai-telemetry-langfuse` and needs the export target, type or logging migrations. The legacy `quarkus update` migration does not run for these coordinates.
 * The project was already updated to a bridge version of `io.quarkiverse.langfuse:quarkus-langfuse` (such as via a Dependabot or Renovate pull request).
 * The project does not import a Quarkus platform BOM.
 * `quarkus update` is not an option in your build environment.
 
 Commit or stash your changes first, so the diff only holds what the recipe did.
-Replace `<version>` in the examples with the target AI Telemetry version. For the LangChain4j moves, use a version that includes the core capture classes and the updated recipe.
+Replace `<version>` in the examples with the target AI Telemetry version. For exporter and LangChain4j changes, use a version that includes the corresponding core classes and recipe updates.
 
 === Maven
 

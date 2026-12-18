@@ -11,7 +11,7 @@ With OpenTelemetry tracing and the Langfuse integration enabled, Langfuse can ex
 ## What it contains
 
 - `OtelExportResource`, a small REST endpoint that produces spans
-- `LangfuseOtelBeansTest`, which asserts the span processor and the Langfuse client and API beans exist and that both the shared capture source and the LangChain4j tracing properties are absent
+- `LangfuseOtelBeansTest`, which asserts the SDK discovers an additional processor and the Langfuse client and API beans exist and that both the shared capture source and the LangChain4j tracing properties are absent
 - `LangfuseOtelExportIT`, which asserts spans are exported to a stubbed Langfuse
 - Dev Services disabled, with a fixed `base-url` and keys, so no containers are needed
 

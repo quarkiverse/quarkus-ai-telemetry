@@ -22,7 +22,7 @@ Quarkus extensions for AI observability, tracing and evaluation. Each observabil
 - **Quarkus LangChain4j integration** - When Quarkus LangChain4j is available, core supplies [application-wide capture defaults](providers/langfuse/README.md#quarkus-langchain4j-integration) at the request of tracing providers. Prompts, completions, tool arguments and tool results may be visible to every exporter receiving those spans.
 - **Dev Services** - In dev and test modes, a provider can discover or start a local service and supply the connection settings.
 - **Dev UI** - A provider can contribute a Dev UI card linking to its platform's dashboard.
-- **Configuration** - Providers can inherit [shared defaults](https://docs.quarkiverse.io/quarkus-ai-telemetry/dev/all-config.html) under `quarkus.ai-telemetry.*` and override them under `quarkus.ai-telemetry.<provider>.*`. [Langfuse](providers/langfuse/README.md) inherits `quarkus.ai-telemetry.otel.enabled` for trace export.
+- **Configuration** - Providers can inherit [shared defaults](https://docs.quarkiverse.io/quarkus-ai-telemetry/dev/all-config.html) under `quarkus.ai-telemetry.*` and override them under `quarkus.ai-telemetry.<provider>.*`. [Langfuse](providers/langfuse/README.md) inherits trace enablement, export target and runtime span filter defaults.
 
 ## Installation
 
@@ -52,7 +52,7 @@ Run `quarkus update` to migrate from `quarkus-langfuse` 0.10.0 or earlier. If yo
 
 ## Module Layout
 
-The [shared extension](core/README.md) detects optional integrations at build time. [Providers](providers/README.md) use its build items to decide when to register exporters and request capture defaults. At runtime, providers can use core to resolve GenAI messages and select AI spans with their ancestors from each export batch.
+The [shared extension](core/README.md) detects optional integrations at build time. [Providers](providers/README.md) contribute export targets and request capture defaults. Core registers eligible exporters and handles batching, filtering and delivery for additional destinations. At runtime, providers can use core to resolve GenAI messages and select AI spans with their ancestors from each export batch.
 
 ```text
 core/

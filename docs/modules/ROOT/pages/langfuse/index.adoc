@@ -23,7 +23,7 @@ This extension integrates Langfuse into the Quarkus ecosystem with the following
 * **Dev Services** - xref:langfuse/development.adoc#devservices[Discovers or starts Langfuse] by default in dev and test modes when you leave the base URL unset.
 * **Dev UI** - Links to the dashboard of the discovered or newly started service.
 * **Native image support** - Compatible with GraalVM native image compilation.
-* **OpenTelemetry integration** - With OpenTelemetry tracing and the Langfuse integration enabled, the extension configures OTLP trace export to Langfuse.
+* **OpenTelemetry integration** - With OpenTelemetry tracing enabled, Langfuse inherits the shared export settings. By default, `ADDITIONAL_EXPORTER` sends AI spans and their ancestors alongside your application exporter. Choose `DEFAULT_EXPORTER` to send all sampled spans through the built-in exporter. See xref:langfuse/opentelemetry.adoc[OpenTelemetry integration].
 
 == Installation
 

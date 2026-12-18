@@ -972,7 +972,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-Selects how to send traces to Langfuse. `ALL` adds a dedicated Langfuse exporter alongside the configured exporters. Only the dedicated exporter enriches spans and applies `span-filter`. `LANGFUSE_ONLY` sends spans directly to Langfuse through the standard Quarkus OTLP exporter.
+Selects how Langfuse exports traces. The additional exporter enriches spans and applies `span-filter`. The default exporter uses Quarkus OTLP settings.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -982,8 +982,8 @@ ifndef::add-copy-button-to-env-var[]
 Environment variable: `+++QUARKUS_AI_TELEMETRY_LANGFUSE_OTEL_EXPORT_TARGET+++`
 endif::add-copy-button-to-env-var[]
 --
-a|`all`, `langfuse-only`
-|`+++all+++`
+a|`default-exporter`, `additional-exporter`
+|`+++${quarkus.ai-telemetry.otel.export-target}+++`
 
 a| [[quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-base-url]] [.property-path]##link:#quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-base-url[`+++quarkus.ai-telemetry.langfuse.base-url+++`]##
 ifdef::add-copy-button-to-config-props[]
@@ -1186,7 +1186,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-The environment name that the dedicated Langfuse exporter adds to each span as `langfuse.environment` before filtering when `export-target=ALL`.
+The environment name that the dedicated Langfuse exporter adds to each span as `langfuse.environment` before filtering when `export-target=ADDITIONAL_EXPORTER`.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -1199,48 +1199,6 @@ endif::add-copy-button-to-env-var[]
 |string
 |`+++default+++`
 
-a| [[quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-otel-trace-ingestion-path]] [.property-path]##link:#quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-otel-trace-ingestion-path[`+++quarkus.ai-telemetry.langfuse.otel.trace-ingestion-path+++`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.ai-telemetry.langfuse.otel.trace-ingestion-path+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-The path used for ingesting traces in the OpenTelemetry integration for Langfuse, relative to the base URL.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_AI_TELEMETRY_LANGFUSE_OTEL_TRACE_INGESTION_PATH+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_AI_TELEMETRY_LANGFUSE_OTEL_TRACE_INGESTION_PATH+++`
-endif::add-copy-button-to-env-var[]
---
-|string
-|`+++api/public/otel/v1/traces+++`
-
-a| [[quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-otel-trace-ingestion-url]] [.property-path]##link:#quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-otel-trace-ingestion-url[`+++quarkus.ai-telemetry.langfuse.otel.trace-ingestion-url+++`]##
-ifdef::add-copy-button-to-config-props[]
-config_property_copy_button:+++quarkus.ai-telemetry.langfuse.otel.trace-ingestion-url+++[]
-endif::add-copy-button-to-config-props[]
-
-
-[.description]
---
-The full URL used for ingesting traces in the OpenTelemetry integration for Langfuse. The URL points to the endpoint where trace data is exported.
-
-
-ifdef::add-copy-button-to-env-var[]
-Environment variable: env_var_with_copy_button:+++QUARKUS_AI_TELEMETRY_LANGFUSE_OTEL_TRACE_INGESTION_URL+++[]
-endif::add-copy-button-to-env-var[]
-ifndef::add-copy-button-to-env-var[]
-Environment variable: `+++QUARKUS_AI_TELEMETRY_LANGFUSE_OTEL_TRACE_INGESTION_URL+++`
-endif::add-copy-button-to-env-var[]
---
-|string
-|`+++${quarkus.ai-telemetry.langfuse.base-url}/${quarkus.ai-telemetry.langfuse.otel.trace-ingestion-path}+++`
-
 a| [[quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-otel-span-filter]] [.property-path]##link:#quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-otel-span-filter[`+++quarkus.ai-telemetry.langfuse.otel.span-filter+++`]##
 ifdef::add-copy-button-to-config-props[]
 config_property_copy_button:+++quarkus.ai-telemetry.langfuse.otel.span-filter+++[]
@@ -1249,7 +1207,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-Selects spans after enrichment when `export-target=ALL`. `AI_ONLY` keeps spans with a `gen_ai.++*++` attribute other than `gen_ai.conversation.id` or any `langfuse.observation.++*++` attribute, plus their same-trace ancestors in the current batch. `langfuse.environment` alone does not qualify a span. `ALL` keeps every span. The standard exporter ignores this setting when `export-target=LANGFUSE_ONLY`.
+Selects spans after enrichment when `export-target=ADDITIONAL_EXPORTER`. Inherits `quarkus.ai-telemetry.otel.span-filter` unless explicitly configured. `AI_ONLY` keeps GenAI spans, additional provider matches and their same-trace ancestors in the batch. A conversation ID alone does not qualify a span. `ALL` keeps every span. The default Quarkus exporter ignores this setting.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -1259,8 +1217,8 @@ ifndef::add-copy-button-to-env-var[]
 Environment variable: `+++QUARKUS_AI_TELEMETRY_LANGFUSE_OTEL_SPAN_FILTER+++`
 endif::add-copy-button-to-env-var[]
 --
-a|`all`, `ai-only`
-|`+++ai-only+++`
+a|`ai-only`, `all`
+|`+++${quarkus.ai-telemetry.otel.span-filter}+++`
 
 a| [[quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-otel-tls-configuration-name]] [.property-path]##link:#quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-otel-tls-configuration-name[`+++quarkus.ai-telemetry.langfuse.otel.tls-configuration-name+++`]##
 ifdef::add-copy-button-to-config-props[]
@@ -1270,11 +1228,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-The name of the TLS configuration from the Quarkus TLS registry (`quarkus.tls.<name>.++*++`) used by the dedicated Langfuse OpenTelemetry exporter when `quarkus.ai-telemetry.langfuse.otel.export-target=ALL` and the Langfuse base URL uses `https`.
-
-Defaults to the TLS configuration name of the Quarkus OpenTelemetry traces exporter (`quarkus.otel.exporter.otlp.traces.tls-configuration-name`). If neither is set, the default TLS configuration is used. For an `https` base URL, startup fails if the named configuration does not exist. For an `http` base URL this setting is ignored and no TLS configuration is looked up.
-
-This setting is ignored when `quarkus.ai-telemetry.langfuse.otel.export-target=LANGFUSE_ONLY`. In that mode the standard Quarkus OpenTelemetry exporter, and therefore its `quarkus.otel.exporter.otlp.++*++` TLS settings, is used.
+TLS registry configuration name for HTTPS. Inherits `quarkus.otel.exporter.otlp.traces.tls-configuration-name` when unset. If neither name is set, the exporter uses the default TLS configuration. A missing named configuration fails startup for HTTPS. HTTP skips the registry lookup.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -1295,9 +1249,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-Whether the dedicated Langfuse OpenTelemetry exporter connects through a proxy.
-
-If enabled and `quarkus.ai-telemetry.langfuse.otel.proxy-options.host` is not set, the proxy is read from the JDK system properties `https.proxyHost`, `https.proxyPort`, `https.proxyUser` and `https.proxyPassword`, or from their `http.++*++` counterparts for an `http` Langfuse URL. If those are not set either, no proxy is used.
+Whether to use a proxy. Without an explicit host, the exporter reads the JDK system properties `https.proxyHost`, `https.proxyPort`, `https.proxyUser` and `https.proxyPassword`, or their `http.++*++` counterparts for HTTP. If no proxy host is configured, the exporter connects directly.
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -1339,7 +1291,7 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-The proxy port. If not set, the Vert.x default proxy port (`3128`) is used.
+The proxy port for an explicit host. If omitted, Vert.x uses its default port (3128).
 
 
 ifdef::add-copy-button-to-env-var[]
@@ -1393,6 +1345,48 @@ endif::add-copy-button-to-env-var[]
 --
 |string
 |
+
+a| [[quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-otel-trace-ingestion-path]] [.property-path]##link:#quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-otel-trace-ingestion-path[`+++quarkus.ai-telemetry.langfuse.otel.trace-ingestion-path+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.ai-telemetry.langfuse.otel.trace-ingestion-path+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+The path used for ingesting traces in the OpenTelemetry integration for Langfuse, relative to the base URL.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AI_TELEMETRY_LANGFUSE_OTEL_TRACE_INGESTION_PATH+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AI_TELEMETRY_LANGFUSE_OTEL_TRACE_INGESTION_PATH+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|`+++api/public/otel/v1/traces+++`
+
+a| [[quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-otel-trace-ingestion-url]] [.property-path]##link:#quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-otel-trace-ingestion-url[`+++quarkus.ai-telemetry.langfuse.otel.trace-ingestion-url+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.ai-telemetry.langfuse.otel.trace-ingestion-url+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+The full trace URL exposed to callers. The additional exporter uses the base URL and trace ingestion path directly. Overriding this URL does not redirect exports.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_AI_TELEMETRY_LANGFUSE_OTEL_TRACE_INGESTION_URL+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_AI_TELEMETRY_LANGFUSE_OTEL_TRACE_INGESTION_URL+++`
+endif::add-copy-button-to-env-var[]
+--
+|string
+|`+++${quarkus.ai-telemetry.langfuse.base-url}/${quarkus.ai-telemetry.langfuse.otel.trace-ingestion-path}+++`
 
 a| [[quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-api-default-page-size]] [.property-path]##link:#quarkus-ai-telemetry-langfuse_quarkus-ai-telemetry-langfuse-api-default-page-size[`+++quarkus.ai-telemetry.langfuse.api.default-page-size+++`]##
 ifdef::add-copy-button-to-config-props[]

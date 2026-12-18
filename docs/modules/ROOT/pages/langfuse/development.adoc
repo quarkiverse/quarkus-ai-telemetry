@@ -157,8 +157,6 @@ For a newly initialized stack, sign in with the default credentials.
 [[otlp-log-categories]]
 === Find Exporter Diagnostics
 
-NOTE: These shared categories are planned for https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251[#251].
-
 Choose the category that matches the symptom. The categories cover all active AI Telemetry providers.
 Use the provider name in the message to identify the destination.
 
@@ -189,8 +187,6 @@ See xref:langfuse/migrating-from-quarkus-langfuse.adoc#exporter-logging[how to m
 
 === Span contributor warnings
 
-NOTE: Contributor diagnostics are planned in https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251[#251] for the additional exporter.
-
 If a trace arrives with missing attributes, check the application logs for contributor warnings.
 A warning can mean that enrichment or matching failed even though the exporter delivered the batch.
 Each destination reports up to 10 distinct failure groups per batch at `WARN`, plus one summary for any remaining failures.
@@ -219,4 +215,6 @@ quarkus.ai-telemetry.langfuse.pretty-print=true
 
 This logs all HTTP requests and responses exchanged with the Langfuse server. Authorization headers are automatically masked in the logs for security.
 
-For OpenTelemetry span exports (`export-target=ALL`), failed batch exports are automatically logged at `WARN` level with the target URL and root cause/HTTP status, while full exception stack traces are logged at `DEBUG` level.
+The additional exporter reports each failed batch once under `io.quarkiverse.aitelemetry.core.otel.transport` after retries.
+The warning includes the provider, submitted span count, destination without user info or query values, and the HTTP status code or root exception type when available.
+Core omits headers, response text, exception messages and stack traces even at DEBUG. The SDK and HTTP sender can log separately.

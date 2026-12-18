@@ -42,19 +42,20 @@ Each provider depends on [core runtime](core/runtime/README.md) and its build pr
 
 Core reports OpenTelemetry availability and build-time tracing state separately from Quarkus LangChain4j availability. Providers consume optional build items and apply their own configuration. Langfuse requests capture defaults whenever it enables trace export. Core checks LangChain4j availability, so export works without LangChain4j.
 
-At runtime, `GenAiMessageAttributes` resolves input and output from the original OpenTelemetry span attributes. `AiSpanFilter` selects GenAI spans, any additional provider matches and their ancestors in the current batch. Providers own message rendering, additional matching rules, filter settings and export.
+At runtime, `GenAiMessageAttributes` resolves input and output from the original OpenTelemetry span attributes. `AiSpanFilter` selects GenAI spans, any additional provider matches and their ancestors in the current batch. Providers own message rendering, additional matching rules and destination settings.
 
 ## Configuration Ownership
 
 Core maps `quarkus.ai-telemetry.*` without requiring credentials, a provider or either optional integration.
 Providers [inherit individual defaults](docs/modules/ROOT/pages/adding-a-provider.adoc) through same-phase property expressions.
 An explicit provider value wins over a shared value, which in turn wins over the built-in default.
-Langfuse inherits the Dev Services flags independently through `ProviderDevServicesConfig`. It also inherits `quarkus.ai-telemetry.otel.enabled` for both export targets. Its runtime span filter remains provider-specific.
+Langfuse inherits the Dev Services flags independently through `ProviderDevServicesConfig`. It also inherits `quarkus.ai-telemetry.otel.enabled` for both export targets. It inherits the shared export target at build time and span filter at runtime.
 
 - At build time, `AiTelemetryBuildTimeConfig` supplies Dev Services enablement and sharing, trace export enablement and the default `ExportTarget`. Providers can inherit `otel.export-target` independently of `otel.enabled`. Quarkus can still disable Dev Services or tracing independently.
+- Providers produce one `ProviderOtlpExporterBuildItem` with their effective preference. Core checks tracing availability, rejects competing active default exporters and registers one start-only processor for conversation ID propagation unless `quarkus.ai-telemetry.otel.propagate-conversation-id=false`. An explicit span ID attribute takes precedence over baggage.
 - Providers register Dev Services through `ProviderDevServicesBuildItem`. In dev and test modes with Quarkus Dev Services enabled, core registers features and checks each provider's effective enablement, application connection property and container runtime availability in order.
 - Only eligible providers run their discovery callback. The shared flag controls label lookup in dev mode. Providers handle Compose discovery separately and Quarkus manages reuse on reload.
-- At runtime, `AiTelemetryConfig` supplies the span filter. The shared pipeline handles selection for additional exporters. Langfuse still uses its own pipeline until migration.
+- At runtime, `AiTelemetryConfig` supplies the span filter. The shared pipeline handles selection for additional exporters. Langfuse supplies a contributor to that pipeline.
 - Providers can extend `DefaultOtlpConfigBuilder` to supply defaults for Quarkus's built-in OTLP exporter. Core resolves the required connection properties at runtime. A complete connection supplies the endpoint, headers and traces protocol at ordinal 50.
 - For an additional exporter, `OtlpDestination` snapshots the provider's runtime settings and keeps its headers and ordered `OtlpSpanContributor` registrations local to that destination. The provider supplies the base URI and signal path separately. Core's internal `OtlpHttpClientOptionsCustomizer` uses the destination to select HTTPS trust settings and an optional proxy for the Vert.x client.
 - Providers extend `OtlpDestinationProvider` and implement only `createDestination`. The final ArC creator checks SDK disablement before resolving the destination or transport. It reads `providerName` from the synthetic bean parameters. Each active `OtlpSpanProcessor` delegates completed spans and lifecycle operations to its own SDK `BatchSpanProcessor`. Keep span-start behavior separate.
@@ -65,7 +66,7 @@ Langfuse inherits the Dev Services flags independently through `ProviderDevServi
 Keep connection details, credentials, ingestion endpoints, Dev Services names and API operation limits with the provider. They identify a destination, discovery label or API contract.
 Langfuse's connect and read timeouts each fall back to its one-minute client timeout. Share these settings only when another client uses the same semantics and fallback rules.
 Request and response logging and pretty printing depend on which bodies the client exposes and how it formats them.
-Providers can extend `ProviderOtelConfig` to inherit the span filter and configure TLS and proxy options under their own prefix. Only the TLS name falls back to the Quarkus OTLP traces exporter. Langfuse still maps its own export target and transport settings.
+Providers can extend `ProviderOtelConfig` to inherit the span filter and configure TLS and proxy options under their own prefix. Only the TLS name falls back to the Quarkus OTLP traces exporter. Langfuse retains its own transport settings.
 
 There is no `quarkus.ai-telemetry.enabled` switch. Disabling automatic export and capture defaults would still leave CDI clients and operations available for API calls. They need a base URL and project keys, which Dev Services can supply independently.
 Disabling a whole provider would also skip Dev Services and credential validation and remove the beans, potentially breaking existing injection points. Keep separate controls until a use case establishes which behavior applications need.

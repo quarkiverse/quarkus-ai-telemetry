@@ -69,26 +69,29 @@ The application need not declare any AI services. The marker is independent of O
 
 Langfuse inherits the shared preference through `@WithDefault("${quarkus.ai-telemetry.otel.enabled}")` on its build-time `otel().enabled()` setting.
 Use the resolved provider value directly. Checking the shared preference again would block an explicit provider opt-in.
-Both Langfuse exporter steps and the single request step use the same check for provider enablement and OpenTelemetry tracing.
+Return one `ProviderOtlpExporterBuildItem` from the deployment module and let core check tracing availability.
+The following step uses the provider's feature name, `langfuse`, as the registration identifier.
 
 [source,java]
 ----
 @BuildStep
-void requestLangChain4jTracingDefaults(
-        LangfuseBuildTimeConfig config,
-        Optional<OpenTelemetryAvailableBuildItem> openTelemetry,
-        BuildProducer<LangChain4jTracingDefaultsRequestBuildItem> requests) {
-
-    if (isLangfuseTracingEnabled(config, openTelemetry)) {
-        requests.produce(new LangChain4jTracingDefaultsRequestBuildItem());
-    }
-}
-
-private static boolean isLangfuseTracingEnabled(LangfuseBuildTimeConfig config,
-        Optional<OpenTelemetryAvailableBuildItem> openTelemetry) {
-    return config.otel().enabled()
-            && openTelemetry.filter(OpenTelemetryAvailableBuildItem::isTracingEnabled)
-                    .isPresent();
+ProviderOtlpExporterBuildItem registerTraceExporter(LangfuseBuildTimeConfig config) {
+    var otel = config.otel();
+    return switch (otel.exportTarget()) {
+        case DEFAULT_EXPORTER -> ProviderOtlpExporterBuildItem.defaultExporter()
+                .providerName(FEATURE)
+                .enabled(otel.enabled())
+                .configBuilder(LangfuseOtelConfigBuilder.class)
+                .requestLangChain4jTracingDefaults(true)
+                .build();
+        case ADDITIONAL_EXPORTER -> ProviderOtlpExporterBuildItem.additionalExporter()
+                .providerName(FEATURE)
+                .enabled(otel.enabled())
+                .destinationProvider(LangfuseOtlpDestinationProvider.class)
+                .addInjectionPoint(DotNames.LANGFUSE_CONFIG)
+                .requestLangChain4jTracingDefaults(true)
+                .build();
+    };
 }
 ----
 
@@ -101,7 +104,8 @@ Core provides two utilities in `io.quarkiverse.aitelemetry.core.otel`.
 Core gets the OpenTelemetry API, trace SDK and incubating semantic conventions through its optional dependency on `io.quarkus:quarkus-opentelemetry`.
 This dependency does not propagate to providers. Like Langfuse, declare it as optional in your provider runtime if you use these types.
 Keep references to them in the tracing integration so the rest of the provider can load without OpenTelemetry.
-Register the integration only when the provider enables it and `OpenTelemetryAvailableBuildItem` is present with `isTracingEnabled()` set to `true`, as in the build step above.
+Core processes exporter contributions only when `OpenTelemetryAvailableBuildItem` is present with `isTracingEnabled()` set to `true`.
+Reserve direct availability checks for other provider behavior.
 Neither utility requires Quarkus LangChain4j.
 
 === Resolve and Render Messages
@@ -172,11 +176,9 @@ private static List<SpanData> selectExampleSpans(Collection<SpanData> spans) {
 
 Both overloads follow parent IDs within the same trace until a parent is missing from the batch or already selected.
 They return an immutable list in batch order, keeping the first occurrence of each trace ID and span ID pair.
-Core keeps no state between batches. The provider decides when to filter and how to export the result.
+Core keeps no state between batches. The additional exporter invokes this filter after enrichment when the effective filter is `AI_ONLY`.
 
 === Register an OTLP Exporter
-
-NOTE: These builders are planned for https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251[#251].
 
 Produce one `ProviderOtlpExporterBuildItem` for the provider's effective export target.
 Both builders require a nonblank provider name and an explicit `enabled` value.
@@ -187,12 +189,29 @@ If two active providers select this target, the application build fails and iden
 
 [source,java]
 ----
-return ProviderOtlpExporterBuildItem.defaultExporter()
-        .providerName("langfuse")
-        .enabled(otel.enabled())
-        .configBuilder(LangfuseOtelConfigBuilder.class)
-        .requestLangChain4jTracingDefaults(true)
-        .build();
+public final class ExampleDefaults extends DefaultOtlpConfigBuilder {
+    public ExampleDefaults() {
+        super("ExampleOtlpConfigSource", Set.of("quarkus.ai-telemetry.example.base-url",
+                "quarkus.ai-telemetry.example.token"));
+    }
+
+    @Override
+    protected String endpoint(Map<String, String> inputs) {
+        return inputs.get("quarkus.ai-telemetry.example.base-url")
+                .replaceFirst("/+$", "")
+                .concat("/otel");
+    }
+
+    @Override
+    protected String headers(Map<String, String> inputs) {
+        return "X-Example=%s".formatted(inputs.get("quarkus.ai-telemetry.example.token"));
+    }
+
+    @Override
+    protected String protocol() {
+        return "http/protobuf";
+    }
+}
 ----
 
 Give the configuration builder a public no-argument constructor.
@@ -208,7 +227,27 @@ Core registers the SmallRye configuration source factory internally.
 The source has ordinal 50, so an application can override the endpoint, headers or traces protocol independently.
 For example, an explicit endpoint leaves the derived headers and protocol in place.
 
-For `ADDITIONAL_EXPORTER`, supply a destination provider.
+For `ADDITIONAL_EXPORTER`, supply a destination provider. A minimal provider can register the following destination without a custom processor or contributor.
+
+[source,java]
+----
+public final class ExampleDestination extends OtlpDestinationProvider {
+    @Override
+    protected OtlpDestination createDestination(SyntheticCreationalContext<SpanProcessor> context) {
+        var config = context.getInjectedReference(ExampleConfig.class);
+        return OtlpDestination.builder()
+                .baseUri(URI.create(config.baseUrl()))
+                .signalPath("/v1/traces")
+                .headers(Map.of("X-Example", config.token()))
+                .config(config.otel())
+                .build();
+    }
+}
+----
+
+Use `.destinationProvider(ExampleDestination.class)` and `.addInjectionPoint(DotName.createSimple(ExampleConfig.class))` for that provider.
+Core declares the Vert.x, TLS registry and OpenTelemetry runtime configuration injection points.
+The same processor implementation handles the Langfuse destination.
 Call `addInjectionPoint` once for each additional dependency the destination provider needs.
 
 [source,java]
@@ -223,7 +262,7 @@ return ProviderOtlpExporterBuildItem.additionalExporter()
 ----
 
 Each builder exposes only the methods for its target. Calling `build()` checks that all required fields are present.
-Both examples request LangChain4j capture defaults explicitly. Omit that call if the provider does not need them.
+Both Langfuse routes request LangChain4j capture defaults explicitly. Omit that call if the provider does not need them.
 
 ==== Build an Additional Exporter Destination
 
@@ -288,6 +327,23 @@ Override `contribute` for enrichment, `matchesAdditionalSpan` for extra matches 
 Calls to `addSpanContributor`, `addSpanContributors(List<T>)` and `addSpanContributors(OtlpSpanContributor...)` append in order.
 The builder copies list and array inputs. Each destination exposes immutable headers and registrations.
 
+[source,java]
+----
+builder.addSpanContributor(environment)
+        .addSpanContributors(List.of(input, output))
+        .addSpanContributors(observations, tokenCounts);
+----
+
+A contributor can declare different attribute types together.
+
+[source,java]
+----
+@Override
+public Set<AttributeKey<?>> declaredAttributeKeys() {
+    return Set.of(AttributeKey.stringKey("example.environment"), AttributeKey.longKey("example.tokens"));
+}
+----
+
 Optionally return a `Set<AttributeKey<?>>` from `declaredAttributeKeys()` to catch conflicting declarations at startup.
 If two contributors on the same destination declare the same key name, `build()` fails even when their value types differ.
 Declarations give no priority to a writer. The last write in registration order wins on the destination's copy,
@@ -302,8 +358,6 @@ An empty selection succeeds without a transport request.
 Enable DEBUG for `io.quarkiverse.aitelemetry.core.otel.filter` to see which filter each provider uses and how many spans it selects from each batch.
 
 === Share Conversation ID Propagation
-
-NOTE: This behavior is planned for https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251[#251].
 
 Core handles xref:index.adoc#conversation-id-propagation[conversation ID propagation] once per span for all active providers.
 An ID already on the span at start takes precedence over parent baggage.
@@ -402,7 +456,7 @@ An explicit provider value overrides the expression. Otherwise the expression re
 See xref:all-config.adoc[All Configuration Options] for the defaults.
 
 The examples below adapt the mappings from core's test provider for use in a Quarkus extension.
-Langfuse uses this pattern for `devservices.enabled`, `devservices.shared` and `otel.enabled`. Its export target and runtime span filter remain provider-specific.
+Langfuse uses this pattern for `devservices.enabled`, `devservices.shared` and `otel.enabled`. Langfuse also inherits the shared export target at build time and the span filter at runtime.
 
 === Build Time
 
@@ -442,8 +496,7 @@ public interface ExampleBuildTimeConfig {
 }
 ----
 
-Register trace export only when the provider's `otel().enabled()` is true and the `OpenTelemetryAvailableBuildItem` is present with tracing enabled.
-The core default `${quarkus.otel.enabled:true}` can evaluate to true even without the extension, so always check the build item.
+Pass the effective `otel().enabled()` value to the exporter builder. Core skips registration when the OpenTelemetry extension or tracing is disabled or absent.
 
 Use `io.quarkiverse.aitelemetry.core.config.ExportTarget` for the provider's build-time choice.
 `ADDITIONAL_EXPORTER` (the default) adds a dedicated exporter alongside the application's exporters.
@@ -522,6 +575,12 @@ Keep authentication and the ingestion path in the provider module.
 @ConfigRoot(phase = ConfigPhase.RUN_TIME)
 @ConfigMapping(prefix = "quarkus.ai-telemetry.example")
 public interface ExampleConfig {
+    /** Base URL for trace ingestion. */
+    String baseUrl();
+
+    /** Token for the example receiver. */
+    String token();
+
     /** Runtime settings for the example provider's additional exporter. */
     OpenTelemetry otel();
 
@@ -547,7 +606,9 @@ See the xref:index.adoc#shared-defaults[example application properties] for both
 [#capture-defaults]
 === Application-Wide LangChain4j Capture Defaults
 
-Produce one `LangChain4jTracingDefaultsRequestBuildItem` per active provider, regardless of the export target.
+Call `requestLangChain4jTracingDefaults(true)` on either exporter builder to opt in.
+Core produces one `LangChain4jTracingDefaultsRequestBuildItem` for each active registration that opts in.
+Avoid a duplicate request from a separate build step. Independent integrations can still produce this item directly.
 Core collects all requests. With at least one request, it registers a single runtime configuration builder when Quarkus LangChain4j is present, OpenTelemetry tracing is enabled and the application allows capture defaults.
 Leave the following build-time switch to core. Do not register a separate capture source or add a provider-specific capture switch.
 

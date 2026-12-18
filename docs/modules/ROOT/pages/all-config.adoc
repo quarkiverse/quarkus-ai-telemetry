@@ -4,7 +4,9 @@ include::./includes/attributes.adoc[]
 
 The *Core* section lists shared settings under `quarkus.ai-telemetry.*`. Providers must adopt them explicitly.
 Langfuse inherits `quarkus.ai-telemetry.otel.enabled` for both export targets unless you set `quarkus.ai-telemetry.langfuse.otel.enabled` in the xref:langfuse/all-config.adoc[provider configuration].
-Its export target and runtime span filter remain provider-specific.
+Langfuse also inherits the build-time `quarkus.ai-telemetry.otel.export-target` and runtime `quarkus.ai-telemetry.otel.span-filter` defaults.
+The global build-time switch `quarkus.ai-telemetry.otel.propagate-conversation-id` defaults to `true` and has no provider override.
+See xref:index.adoc#conversation-id-propagation[conversation ID propagation] for visibility across exporters.
 
 Langfuse independently inherits `quarkus.ai-telemetry.devservices.enabled` for startup and `quarkus.ai-telemetry.devservices.shared` for label lookup in dev mode.
 Both default to `true`. The service name defaults to `langfuse` and has no global equivalent.

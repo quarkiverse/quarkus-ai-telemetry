@@ -54,7 +54,7 @@ If you set neither, the built-in default applies.
 
 === Trace Export
 
-Langfuse inherits `quarkus.ai-telemetry.otel.enabled` for xref:langfuse/opentelemetry.adoc[both export targets], `ALL` and `LANGFUSE_ONLY`.
+Langfuse inherits `quarkus.ai-telemetry.otel.enabled` for xref:langfuse/opentelemetry.adoc[both export targets], `ADDITIONAL_EXPORTER` and `DEFAULT_EXPORTER`.
 The shared preference defaults to `${quarkus.otel.enabled:true}`.
 
 [source,properties]
@@ -75,14 +75,12 @@ Enabling Langfuse also requests capture defaults, even when the shared export pr
 
 Providers can also inherit `quarkus.ai-telemetry.otel.export-target` at build time.
 The default `ADDITIONAL_EXPORTER` adds a dedicated exporter. `DEFAULT_EXPORTER` selects the built-in Quarkus OTLP exporter for one provider.
-Langfuse still uses its own export target.
+Langfuse inherits this choice unless you set `quarkus.ai-telemetry.langfuse.otel.export-target`. Only one active provider can select `DEFAULT_EXPORTER`.
 
 WARNING: Prompts, completions, tool arguments and tool results may be visible to every exporter receiving those spans. See xref:langfuse/opentelemetry.adoc#langchain4j-capture[how to control capture independently of export].
 
 [[conversation-id-propagation]]
 === Conversation ID Propagation
-
-NOTE: This setting is planned for https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251[#251].
 
 With OpenTelemetry tracing enabled and at least one active provider, core checks `gen_ai.conversation.id` when each span starts.
 If the span already has an ID, core keeps it. Otherwise, core copies the ID from parent baggage if one is available.
@@ -126,12 +124,20 @@ See xref:langfuse/development.adoc#devservices[Langfuse Dev Services] for discov
 
 === Span Filtering
 
-Langfuse still uses its own runtime span filter. The following example selects all spans by default and limits `example`, a test-only provider, to AI spans and their ancestors.
+The additional Langfuse exporter inherits the runtime span filter from core. The default is `AI_ONLY`.
+To send every sampled span through participating additional exporters, set the shared runtime default.
 
 [source,properties]
 ----
 quarkus.ai-telemetry.otel.span-filter=ALL
-quarkus.ai-telemetry.example.otel.span-filter=AI_ONLY
+----
+
+To keep that default for other providers and limit Langfuse to AI spans and their ancestors, override the Langfuse setting.
+
+[source,properties]
+----
+quarkus.ai-telemetry.otel.span-filter=ALL
+quarkus.ai-telemetry.langfuse.otel.span-filter=AI_ONLY
 ----
 
 See xref:all-config.adoc[All Configuration Options] for the defaults, configuration phases and application-wide LangChain4j preference.
