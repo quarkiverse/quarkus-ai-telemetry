@@ -251,6 +251,15 @@ Use `toBuilder()` to modify a copy. It starts with the saved settings and shares
 Pass a new group to `config(...)` to replace the settings on the copy.
 Use `safeLogTarget()` for diagnostics. It omits user info, queries and fragments. Keep credentials out of paths.
 
+Core reuses the Vert.x sender from `quarkus-opentelemetry` for additional exporters.
+It sends uncompressed `application/x-protobuf` requests with a ten-second timeout per attempt.
+The exporter honors `quarkus.otel.exporter.otlp.memory-mode`, which defaults to `immutable-data`.
+Set it to `reusable-data` to reuse marshaling objects across batches.
+
+When a batch fails after retries, core logs one warning under `io.quarkiverse.aitelemetry.core.otel.transport`.
+The warning includes the registered provider name, safe target, submitted span count and HTTP status code or root exception type when available.
+Keep the provider name free of credentials. Core omits response text and exception messages even at DEBUG.
+
 Register each `OtlpSpanContributor` only on the destinations that should receive its attributes.
 Override `contribute` for enrichment, `matchesAdditionalSpan` for extra matches under `AI_ONLY`, or both.
 Calls to `addSpanContributor`, `addSpanContributors(List<T>)` and `addSpanContributors(OtlpSpanContributor...)` append in order.

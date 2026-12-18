@@ -7,13 +7,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.net.URI;
-import java.time.Duration;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.LinkedBlockingQueue;
 
 import org.junit.jupiter.api.Test;
@@ -22,11 +21,16 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import io.opentelemetry.sdk.common.export.MessageWriter;
+import io.opentelemetry.sdk.common.CompletableResultCode;
+import io.opentelemetry.sdk.trace.ReadWriteSpan;
+import io.opentelemetry.sdk.trace.SdkTracerProvider;
+import io.opentelemetry.sdk.trace.data.SpanData;
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
+import io.opentelemetry.sdk.trace.export.SpanExporter;
 import io.quarkiverse.aitelemetry.core.config.OtlpProxyOptionsConfig;
 import io.quarkiverse.aitelemetry.core.config.ProviderOtelConfig;
 import io.quarkiverse.aitelemetry.core.config.SpanFilterType;
-import io.quarkus.opentelemetry.runtime.exporter.otlp.sender.VertxHttpSender;
+import io.quarkus.tls.TlsConfigurationRegistry;
 import io.vertx.core.Vertx;
 
 class OtlpDestinationTests {
@@ -197,16 +201,19 @@ class OtlpDestinationTests {
     }
 
     @Test
-    void postsToTheDeploymentPathWithOneSeparator() throws Exception {
+    void postsUncompressedProtobufToTheDeploymentPathWithOneSeparator() throws Exception {
         var vertx = Vertx.vertx();
         try {
-            var requests = new LinkedBlockingQueue<String>();
+            var requests = new LinkedBlockingQueue<ReceivedRequest>();
             var receiver = vertx.createHttpServer()
-                    .requestHandler(request -> {
-                        requests.add("%s %s".formatted(request.method(), request.uri()));
-                        request.response()
-                                .end();
-                    })
+                    .requestHandler(request -> request.body()
+                            .onSuccess(body -> {
+                                requests.add(new ReceivedRequest(request.method().name(), request.uri(),
+                                        request.getHeader("Content-Type"), request.getHeader("Content-Encoding"),
+                                        request.getHeader("X-Example"), body.toString(StandardCharsets.ISO_8859_1)));
+                                request.response()
+                                        .end();
+                            }))
                     .listen(0, "127.0.0.1")
                     .toCompletionStage()
                     .toCompletableFuture()
@@ -217,13 +224,23 @@ class OtlpDestinationTests {
                     var destination = exampleDestinationBuilder()
                             .baseUri(URI.create(origin.concat(prefix)))
                             .signalPath(separator.concat(SIGNAL))
+                            .headers(Map.of("X-Example", "test-header"))
                             .build();
                     var expectedPath = prefix.contains("tenant") ? "/tenant/".concat(SIGNAL) : "/".concat(SIGNAL);
 
-                    sendToLocalReceiver(vertx, destination);
+                    assertThat(exportSpanToLocalReceiver(vertx, destination))
+                            .returns(true, CompletableResultCode::isSuccess);
 
                     assertThat(requests.poll(10, SECONDS))
-                            .isEqualTo("POST ".concat(expectedPath));
+                            .isNotNull()
+                            .returns("POST", ReceivedRequest::method)
+                            .returns(expectedPath, ReceivedRequest::uri)
+                            .returns("application/x-protobuf", ReceivedRequest::contentType)
+                            .returns(null, ReceivedRequest::contentEncoding)
+                            .returns("test-header", ReceivedRequest::exampleHeader)
+                            .extracting(ReceivedRequest::body)
+                            .asString()
+                            .contains("example-operation");
                     assertThat(destination.safeLogTarget())
                             .isEqualTo(origin.concat(expectedPath));
                 }
@@ -236,18 +253,29 @@ class OtlpDestinationTests {
         }
     }
 
-    private static void sendToLocalReceiver(Vertx vertx, OtlpDestination destination) throws Exception {
-        var sender = new VertxHttpSender(destination.baseUri(), destination.signalPath(), false,
-                Duration.ofSeconds(5), destination.headers(), "application/x-protobuf", options -> {
-                }, vertx);
-        try {
-            var response = new CompletableFuture<Boolean>();
-            sender.send(mock(MessageWriter.class), result -> response.complete(true), response::completeExceptionally);
-            assertThat(response.get(10, SECONDS))
-                    .isTrue();
-        } finally {
-            sender.shutdown()
+    static CompletableResultCode exportSpanToLocalReceiver(Vertx vertx, OtlpDestination destination) {
+        try (var exporter = OtlpHttpSpanExporterFactory.create("Example", destination, vertx,
+                mock(TlsConfigurationRegistry.class))) {
+            return exporter.export(List.of(endedExampleSpan()))
                     .join(10, SECONDS);
         }
+    }
+
+    private static SpanData endedExampleSpan() {
+        // The SDK returns a no-op tracer without a processor. Export the ended span explicitly in the test.
+        try (var provider = SdkTracerProvider.builder()
+                .addSpanProcessor(SimpleSpanProcessor.create(SpanExporter.composite()))
+                .build()) {
+            var span = (ReadWriteSpan) provider.get("example")
+                    .spanBuilder("example-operation")
+                    .setNoParent()
+                    .startSpan();
+            span.end();
+            return span.toSpanData();
+        }
+    }
+
+    private record ReceivedRequest(String method, String uri, String contentType, String contentEncoding, String exampleHeader,
+            String body) {
     }
 }

@@ -32,6 +32,15 @@ Each build snapshots the resolved settings and keeps its own immutable headers a
 Contributors can enrich completed spans, match additional spans or do both.
 Use `safeLogTarget()` for diagnostics to omit user info, queries and fragments.
 
+[`OtlpHttpSpanExporterFactory`](src/main/java/io/quarkiverse/aitelemetry/core/otel/OtlpHttpSpanExporterFactory.java)
+uses Quarkus's Vert.x sender for uncompressed OTLP protobuf requests with a ten-second timeout per attempt.
+It honors `quarkus.otel.exporter.otlp.memory-mode` and falls back to `immutable-data` when the key is absent.
+[`FailureLoggingSpanExporter`](src/main/java/io/quarkiverse/aitelemetry/core/otel/FailureLoggingSpanExporter.java)
+observes the final result after retries. For each failed batch, core logs one warning under
+`io.quarkiverse.aitelemetry.core.otel.transport` with the provider name, safe target, submitted span count
+and HTTP status code or root exception type when available. Core omits response text, exception messages
+and stack traces even at DEBUG. The underlying SDK and sender use their own loggers.
+
 For Quarkus's built-in OTLP exporter, providers can extend
 [`DefaultOtlpConfigBuilder`](src/main/java/io/quarkiverse/aitelemetry/core/otel/DefaultOtlpConfigBuilder.java).
 On each runtime configuration build, core resolves the required connection properties before CDI starts.
