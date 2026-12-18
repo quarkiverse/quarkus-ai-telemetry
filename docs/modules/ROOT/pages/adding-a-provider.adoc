@@ -270,6 +270,14 @@ If two contributors on the same destination declare the same key name, `build()`
 Declarations give no priority to a writer. The last write in registration order wins on the destination's copy,
 including for undeclared keys and attributes already present on the span.
 
+Each `contribute` call receives the original completed span and the same attributes builder for that span and destination.
+Core finishes all contributions before matching. A matcher can see attributes written by a contributor registered after it.
+Under `AI_ONLY`, the GenAI rule or any matching contributor can select a span.
+Core includes its same-trace ancestors from the current batch and preserves batch order.
+Under `ALL`, core keeps every enriched span and skips matching.
+An empty selection succeeds without a transport request.
+Enable DEBUG for `io.quarkiverse.aitelemetry.core.otel.filter` to see which filter each provider uses and how many spans it selects from each batch.
+
 === Share Conversation ID Propagation
 
 NOTE: This behavior is planned for https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251[#251].
@@ -283,8 +291,6 @@ LangChain4j capture requests remain independent.
 
 [#span-contributor-failures]
 === Handle span contributor failures
-
-NOTE: This section describes the additional exporter API planned in https://github.com/quarkiverse/quarkus-ai-telemetry/issues/251[#251].
 
 Core catches `RuntimeException` around each call to `OtlpSpanContributor.contribute` and `matchesAdditionalSpan`.
 You can write attributes directly. Core reports the failure, so you do not need to log it or wrap every write.

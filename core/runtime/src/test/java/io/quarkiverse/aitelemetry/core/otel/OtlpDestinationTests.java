@@ -22,11 +22,6 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import io.opentelemetry.sdk.common.CompletableResultCode;
-import io.opentelemetry.sdk.trace.ReadWriteSpan;
-import io.opentelemetry.sdk.trace.SdkTracerProvider;
-import io.opentelemetry.sdk.trace.data.SpanData;
-import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
-import io.opentelemetry.sdk.trace.export.SpanExporter;
 import io.quarkiverse.aitelemetry.core.config.OtlpProxyOptionsConfig;
 import io.quarkiverse.aitelemetry.core.config.ProviderOtelConfig;
 import io.quarkiverse.aitelemetry.core.config.SpanFilterType;
@@ -37,9 +32,15 @@ class OtlpDestinationTests {
     private static final String SIGNAL = "api/otel/v1/traces";
 
     static OtlpDestination.Builder exampleDestinationBuilder() {
+        return exampleDestinationBuilder(SpanFilterType.AI_ONLY);
+    }
+
+    static OtlpDestination.Builder exampleDestinationBuilder(SpanFilterType filter) {
         var config = mock(ProviderOtelConfig.class);
-        when(config.spanFilter()).thenReturn(SpanFilterType.AI_ONLY);
-        when(config.proxyOptions()).thenReturn(mock(OtlpProxyOptionsConfig.class));
+        when(config.spanFilter())
+                .thenReturn(filter);
+        when(config.proxyOptions())
+                .thenReturn(mock(OtlpProxyOptionsConfig.class));
         return OtlpDestination.builder()
                 .baseUri(URI.create("https://example.test/deployment/"))
                 .signalPath(SIGNAL)
@@ -254,24 +255,15 @@ class OtlpDestinationTests {
     }
 
     static CompletableResultCode exportSpanToLocalReceiver(Vertx vertx, OtlpDestination destination) {
-        try (var exporter = OtlpHttpSpanExporterFactory.create("Example", destination, vertx,
+        var spans = RecordingSpanExporter.recordSpans(tracer -> tracer.spanBuilder("example-operation")
+                .setNoParent()
+                .setAttribute("gen_ai.operation.name", "chat")
+                .startSpan()
+                .end());
+        try (var exporter = OtlpSpanExportPipeline.create("Example", destination, vertx,
                 mock(TlsConfigurationRegistry.class))) {
-            return exporter.export(List.of(endedExampleSpan()))
+            return exporter.export(spans)
                     .join(10, SECONDS);
-        }
-    }
-
-    private static SpanData endedExampleSpan() {
-        // The SDK returns a no-op tracer without a processor. Export the ended span explicitly in the test.
-        try (var provider = SdkTracerProvider.builder()
-                .addSpanProcessor(SimpleSpanProcessor.create(SpanExporter.composite()))
-                .build()) {
-            var span = (ReadWriteSpan) provider.get("example")
-                    .spanBuilder("example-operation")
-                    .setNoParent()
-                    .startSpan();
-            span.end();
-            return span.toSpanData();
         }
     }
 

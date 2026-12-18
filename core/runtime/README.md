@@ -32,6 +32,18 @@ Each build snapshots the resolved settings and keeps its own immutable headers a
 Contributors can enrich completed spans, match additional spans or do both.
 Use `safeLogTarget()` for diagnostics to omit user info, queries and fragments.
 
+[`OtlpSpanExportPipeline`](src/main/java/io/quarkiverse/aitelemetry/core/otel/OtlpSpanExportPipeline.java)
+runs contributors in registration order with the original span and a shared attributes builder for that
+span and destination. Under `AI_ONLY`, it selects GenAI spans, any additional matches on the enriched
+copy and their same-trace ancestors in batch order. Under `ALL`, it skips matching and sends every
+enriched span. The `io.quarkiverse.aitelemetry.core.otel.filter` category reports counts at DEBUG.
+
+If a contributor throws a runtime exception, the pipeline retains partial writes, treats a failed
+match as false and continues. It summarizes the first ten failure groups per destination and batch
+under `io.quarkiverse.aitelemetry.core.otel.contributors`, with one extra warning for all remaining
+failed calls. DEBUG includes trace and span IDs and sanitized frames for each failure.
+See [contributor diagnostics](../../docs/modules/ROOT/pages/adding-a-provider.adoc#troubleshoot-span-contributors).
+
 [`OtlpHttpSpanExporterFactory`](src/main/java/io/quarkiverse/aitelemetry/core/otel/OtlpHttpSpanExporterFactory.java)
 uses Quarkus's Vert.x sender for uncompressed OTLP protobuf requests with a ten-second timeout per attempt.
 It honors `quarkus.otel.exporter.otlp.memory-mode` and falls back to `immutable-data` when the key is absent.

@@ -17,6 +17,10 @@ import io.opentelemetry.sdk.trace.data.SpanData;
  * We strongly recommend throwing {@link SpanContributionException} when you can provide safe context.
  * The reason and optional key name may appear verbatim in logs. Never include payloads, credentials
  * or exception messages in either field.
+ * <p>
+ * Under {@code io.quarkiverse.aitelemetry.core.otel.contributors}, core summarizes the first ten
+ * distinct failure groups per destination and batch at WARN. One additional warning counts any
+ * remaining failed calls. DEBUG includes trace and span IDs and sanitized frames for each failure.
  */
 public interface OtlpSpanContributor {
     /**

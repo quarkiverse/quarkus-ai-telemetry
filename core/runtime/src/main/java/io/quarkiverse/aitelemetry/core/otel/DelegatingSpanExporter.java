@@ -6,7 +6,8 @@ import io.opentelemetry.sdk.common.CompletableResultCode;
 import io.opentelemetry.sdk.trace.data.SpanData;
 import io.opentelemetry.sdk.trace.export.SpanExporter;
 
-abstract sealed class DelegatingSpanExporter implements SpanExporter permits FailureLoggingSpanExporter {
+abstract sealed class DelegatingSpanExporter implements SpanExporter
+        permits FailureLoggingSpanExporter, OtlpSpanExportPipeline {
     private final SpanExporter delegate;
 
     DelegatingSpanExporter(SpanExporter delegate) {
