@@ -9,6 +9,7 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 
 import io.quarkiverse.aitelemetry.langfuse.api.model.DeleteMembershipRequest;
@@ -20,6 +21,7 @@ import io.quarkiverse.aitelemetry.langfuse.api.model.OrganizationApiKeysResponse
 import io.quarkiverse.aitelemetry.langfuse.api.model.OrganizationProjectsResponse;
 import io.quarkiverse.aitelemetry.langfuse.api.organizations.OrganizationsApi.APIOrganizationsDeleteOrganizationMembershipRequest;
 import io.quarkiverse.aitelemetry.langfuse.api.organizations.OrganizationsApi.APIOrganizationsDeleteProjectMembershipRequest;
+import io.quarkiverse.aitelemetry.langfuse.api.organizations.OrganizationsApi.APIOrganizationsGetOrganizationMembershipsRequest;
 import io.quarkiverse.aitelemetry.langfuse.api.organizations.OrganizationsApi.APIOrganizationsGetProjectMembershipsRequest;
 import io.quarkiverse.aitelemetry.langfuse.api.organizations.OrganizationsApi.APIOrganizationsUpdateOrganizationMembershipRequest;
 import io.quarkiverse.aitelemetry.langfuse.api.organizations.OrganizationsApi.APIOrganizationsUpdateProjectMembershipRequest;
@@ -81,8 +83,17 @@ public interface QuarkusOrganizationsAsyncApi
     @GET
     @Path("/api/public/organizations/memberships")
     @Produces(MediaType.APPLICATION_JSON)
+    CompletionStage<MembershipsResponse> organizationsGetOrganizationMemberships(
+            @QueryParam("email") String email);
+
+    /**
+     * Get all memberships for the organization associated with the API key
+     */
     @Override
-    CompletionStage<MembershipsResponse> organizationsGetOrganizationMemberships();
+    default CompletionStage<MembershipsResponse> organizationsGetOrganizationMemberships(
+            APIOrganizationsGetOrganizationMembershipsRequest apiRequest) {
+        return organizationsGetOrganizationMemberships(apiRequest.email());
+    }
 
     /**
      * Get all projects for the organization associated with the API key

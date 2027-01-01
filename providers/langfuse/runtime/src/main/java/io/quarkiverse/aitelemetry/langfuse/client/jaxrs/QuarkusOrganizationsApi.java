@@ -7,6 +7,7 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 
 import io.quarkiverse.aitelemetry.langfuse.api.model.DeleteMembershipRequest;
@@ -81,8 +82,17 @@ public interface QuarkusOrganizationsApi extends io.quarkiverse.aitelemetry.lang
     @GET
     @Path("/api/public/organizations/memberships")
     @Produces(MediaType.APPLICATION_JSON)
+    MembershipsResponse organizationsGetOrganizationMemberships(
+            @QueryParam("email") String email);
+
+    /**
+     * Get all memberships for the organization associated with the API key
+     */
     @Override
-    MembershipsResponse organizationsGetOrganizationMemberships();
+    default MembershipsResponse organizationsGetOrganizationMemberships(
+            APIOrganizationsGetOrganizationMembershipsRequest apiRequest) {
+        return organizationsGetOrganizationMemberships(apiRequest.email());
+    }
 
     /**
      * Get all projects for the organization associated with the API key
